@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Academic Observatory | Chitkara University</title>
+    <link rel="stylesheet" href="/css/academic-observatory.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .risk-gauge-box {
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-subtle);
+        }
+        .factor-tag {
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .attendance-bar-bg {
+            background: var(--surface-elevated);
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .attendance-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+        .tab-pane { display: block; }
+        @media print {
+            .tab-btn, .site-nav, .subnav-tabs, .btn, .no-print { display: none !important; }
+            #tab-content-dossier { display: block !important; }
+            .tab-pane:not(#tab-content-dossier) { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="site-nav">
+        <div class="app-container nav-inner">
+            <a href="/student.html" class="brand-wrapper">
+                <span class="brand-badge">STUDENT</span>
+                <div>
+                    <div class="brand-title">Student Academic Observatory</div>
+                    <div class="brand-sub">University Academic Intelligence Platform</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <span id="user-display-name" style="font-weight: 600; font-size: 0.9rem;">Loading...</span>
+                <span id="user-roll-badge" class="user-badge font-mono">--</span>
+                <button onclick="API.logout()" class="btn btn-secondary btn-sm">Sign Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sub-Navigation Tabs -->
+    <div class="subnav-tabs">
+        <div class="app-container" style="display: flex; gap: 8px;">
+            <button class="tab-btn active" onclick="switchTab('overview')">Observatory Overview</button>
+            <button class="tab-btn" onclick="switchTab('academics')">Semester Academics & Marks</button>
+            <button class="tab-btn" onclick="switchTab('attendance')">Attendance Analytics</button>
+            <button class="tab-btn" onclick="switchTab('weak-subjects')">Weak Subject Diagnostics</button>
+            <button class="tab-btn" onclick="switchTab('skills')">Skills & Certifications</button>
+            <button class="tab-btn" onclick="switchTab('dossier')">Academic Dossier (PDF)</button>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="app-container" style="padding-bottom: 60px;">
+
+        <!-- ==================== TAB 1: OVERVIEW ==================== -->
+        <section id="tab-content-overview" class="tab-pane">
+            <!-- Top KPI Metric Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-label">Cumulative CGPA</span>
+                    <div class="kpi-value" id="kpi-cgpa">--</div>
+                    <div class="kpi-delta positive" id="kpi-cgpa-delta"><span>&#9650;</span> Trajectory Active</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Average Attendance</span>
+                    <div class="kpi-value" id="kpi-attendance">--%</div>
+                    <div class="kpi-delta" id="kpi-attendance-status">Policy: 75% Minimum</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Active Backlogs</span>
+                    <div class="kpi-value" id="kpi-backlogs">0</div>
+                    <div class="kpi-delta" id="kpi-backlogs-status">Academic Standing</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Current Semester</span>
+                    <div class="kpi-value" id="kpi-semester">--</div>
+                    <div class="kpi-delta" id="kpi-department">CSE Department</div>
+                </div>
+            </div>
+
+            <!-- Two Column Analytical Grid -->
+            <div class="grid-2col">
+                <!-- Left Column: Trajectory Chart & Plan -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Academic SGPA Trajectory</h3>
+                                <p class="card-desc">Progression across completed semesters vs university benchmark (8.0)</p>
+                            </div>
+                            <span class="badge badge-info">Chart.js Engine</span>
+                        </div>
+                        <div style="height: 280px; position: relative;">
+                            <canvas id="sgpaTrajectoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Personalized Advisory Recommendation Box -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Automated Academic Advisory Action Plan</h3>
+                        </div>
+                        <div id="overview-recommendation-box">
+                            <div style="background: var(--surface-elevated); padding: 16px; border-radius: var(--radius-sm); border-left: 4px solid var(--accent-emerald);">
+                                Loading intelligent advisory directives...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Predictive Engine Dials -->
+                <div>
+                    <!-- Dropout Risk Engine Card -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h4 style="font-size: 1rem; color: var(--text-main);">Predicted Attrition Risk</h4>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Scikit-Learn Microservice</span>
+                            </div>
+                            <span id="badge-dropout-tier" class="badge badge-low">LOW RISK</span>
+                        </div>
+                        <div style="text-align: center; margin: 15px 0;">
+                            <div style="font-size: 2.5rem; font-weight: 700; font-family: var(--font-mono);" id="val-dropout-score">0.00</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Probability Margin (0.0 to 1.0)</div>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">
+                                Primary Influencing Signals
+                            </div>
+                            <div id="dropout-factors-list">
+                                <div class="factor-tag">Loading factors...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Placement Readiness Engine Card -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h4 style="font-size: 1rem; color: var(--text-main);">Placement Readiness Index</h4>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Career Transition Forecast</span>
+                            </div>
+                            <span id="badge-placement-tier" class="badge badge-low">READY</span>
+                        </div>
+                        <div style="text-align: center; margin: 15px 0;">
+                            <div style="font-size: 2.5rem; font-weight: 700; font-family: var(--font-mono); color: var(--accent-emerald);" id="val-placement-score">0%</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Estimated Selection Probability</div>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">
+                                Key Placement Drivers
+                            </div>
+                            <div id="placement-factors-list">
+                                <div class="factor-tag">Loading placement drivers...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: SEMESTER ACADEMICS & MARKS ==================== -->
+        <section id="tab-content-academics" class="tab-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Semester-wise Progression Records</h3>
+                        <p class="card-desc">Official semester GPA and credit accumulation history</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Semester</th>
+                                <th>SGPA Earned</th>
+                                <th>Total Credits</th>
+                                <th>Earned Credits</th>
+                                <th>Completion Ratio</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="semester-records-tbody">
+                            <tr><td colspan="6" style="text-align: center;">Loading semester records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Current Semester Course Marks & Grades</h3>
+                        <p class="card-desc">Individual subject performance records for current term</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Semester</th>
+                                <th>Marks Obtained</th>
+                                <th>Letter Grade</th>
+                                <th>Performance Indicator</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subject-marks-tbody">
+                            <tr><td colspan="6" style="text-align: center;">Loading subject marks...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: ATTENDANCE ANALYTICS ==================== -->
+        <section id="tab-content-attendance" class="tab-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Course Attendance Eligibility Tracking</h3>
+                        <p class="card-desc">Mandatory 75% attendance compliance monitor across enrolled courses</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Title</th>
+                                <th>Attendance %</th>
+                                <th>Visual Distribution</th>
+                                <th>Exam Eligibility</th>
+                                <th>Action Advisory</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-tbody">
+                            <tr><td colspan="6" style="text-align: center;">Loading attendance records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: WEAK SUBJECT DIAGNOSTICS ==================== -->
+        <section id="tab-content-weak-subjects" class="tab-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Academic Weakness Diagnostic Matrix</h3>
+                        <p class="card-desc">Automated detection of struggling courses (Marks &lt; 50% or Attendance &lt; 75%)</p>
+                    </div>
+                    <span id="weak-subjects-count-badge" class="badge badge-low">0 Flagged Areas</span>
+                </div>
+                <div id="weak-subjects-container">
+                    <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+                        Evaluating academic subject thresholds...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: SKILLS & CERTIFICATIONS ==================== -->
+        <section id="tab-content-skills" class="tab-pane" style="display: none;">
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Technical Skill Credentials</h3>
+                            <p class="card-desc">Verified industry certifications contributing to placement probability</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Skill Domain</th>
+                                    <th>Certification Title</th>
+                                    <th>Status / Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="skills-tbody">
+                                <tr><td colspan="3" style="text-align: center;">Loading certified skills...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Register Industry Certification</h3>
+                    </div>
+                    <form onsubmit="handleAddSkill(event)">
+                        <div class="form-group">
+                            <label class="form-label">Skill Domain</label>
+                            <input type="text" id="input-skill-name" class="form-control" placeholder="e.g. Cloud Computing, AI, Java" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Certification Title & Issuer</label>
+                            <input type="text" id="input-cert-name" class="form-control" placeholder="e.g. AWS Certified Developer" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Add to Placement Portfolio</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 6: ACADEMIC DOSSIER (PDF) ==================== -->
+        <section id="tab-content-dossier" class="tab-pane" style="display: none;">
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;" class="no-print">
+                <button onclick="window.print()" class="btn btn-primary">
+                    <span>&#128424;</span> Print / Save as PDF Dossier
+                </button>
+            </div>
+
+            <!-- Formatted Academic Dossier Print Canvas -->
+            <div class="card" style="padding: 40px; background: #FFFFFF; border: 2px solid var(--border-subtle);">
+                <!-- Dossier Header -->
+                <div style="text-align: center; border-bottom: 2px solid var(--text-main); padding-bottom: 20px; margin-bottom: 24px;">
+                    <div style="font-weight: 700; letter-spacing: 1px; color: var(--accent-emerald); font-size: 0.9rem;">CHITKARA UNIVERSITY INSTITUTE OF ENGINEERING & TECHNOLOGY</div>
+                    <h2 style="font-size: 1.8rem; margin: 4px 0;">Official Academic Intelligence Dossier</h2>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">Confidential Mentoring & Predictive Analytics Record</div>
+                </div>
+
+                <!-- Student Profile Table -->
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; font-size: 0.9rem;">
+                    <div><strong>Student Full Name:</strong> <span id="dossier-name">--</span></div>
+                    <div><strong>University Roll No:</strong> <span id="dossier-roll">--</span></div>
+                    <div><strong>Department:</strong> <span id="dossier-dept">Computer Science and Engineering</span></div>
+                    <div><strong>Active Semester:</strong> <span id="dossier-sem">--</span></div>
+                    <div><strong>Cumulative CGPA:</strong> <span id="dossier-cgpa" style="font-weight: 700;">--</span></div>
+                    <div><strong>Overall Attendance:</strong> <span id="dossier-att">--%</span></div>
+                </div>
+
+                <!-- Predictive Diagnostics Snapshot -->
+                <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 24px; background: var(--surface-elevated);">
+                    <h4 style="margin-bottom: 10px; font-size: 0.95rem; color: var(--text-main);">Predictive Diagnostics Summary</h4>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; font-size: 0.88rem;">
+                        <div>
+                            <strong>Dropout Risk Assessment:</strong> <span id="dossier-risk-tag" class="badge badge-low">--</span>
+                            <div style="font-size: 0.8rem; margin-top: 4px;">Score: <span id="dossier-risk-score">--</span></div>
+                        </div>
+                        <div>
+                            <strong>Placement Probability Estimate:</strong> <span id="dossier-place-tag" class="badge badge-low">--</span>
+                            <div style="font-size: 0.8rem; margin-top: 4px;">Estimated Likelihood: <span id="dossier-place-score">--%</span></div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 12px; font-size: 0.85rem;">
+                        <strong>Advisory Recommendation:</strong>
+                        <div id="dossier-recommendation" style="font-style: italic; margin-top: 4px; color: var(--text-main);">--</div>
+                    </div>
+                </div>
+
+                <!-- Sign-off Block -->
+                <div style="display: flex; justify-content: space-between; margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 0.85rem;">
+                    <div>
+                        <div style="width: 180px; border-bottom: 1px solid #000; margin-bottom: 6px;"></div>
+                        <div>Student Signature</div>
+                    </div>
+                    <div>
+                        <div style="width: 180px; border-bottom: 1px solid #000; margin-bottom: 6px;"></div>
+                        <div>Faculty Mentor Signature</div>
+                    </div>
+                    <div>
+                        <div style="width: 180px; border-bottom: 1px solid #000; margin-bottom: 6px;"></div>
+                        <div>Head of Department Stamp</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentStudentId = null;
+        let trajectoryChartInstance = null;
+
+        // Initialize Student Portal
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!AuthManager.requireAuth(['STUDENT', 'FACULTY', 'ADMIN'])) return;
+
+            const user = AuthManager.getUser();
+            currentStudentId = user.studentId || user.username;
+
+            document.getElementById('user-display-name').innerText = user.name || user.username;
+            document.getElementById('user-roll-badge').innerText = currentStudentId;
+
+            // Pre-seed basic names in dossier
+            document.getElementById('dossier-name').innerText = user.name || user.username;
+            document.getElementById('dossier-roll').innerText = currentStudentId;
+
+            await loadStudentDashboardData();
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.style.display = 'none');
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.toLowerCase().includes(tabId.replace('-', ' ')));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const activePane = document.getElementById(`tab-content-${tabId}`);
+            if (activePane) activePane.style.display = 'block';
+
+            if (tabId === 'academics') loadSemesterAcademics();
+            if (tabId === 'attendance') loadAttendanceTab();
+            if (tabId === 'weak-subjects') loadWeakSubjectsTab();
+            if (tabId === 'skills') loadSkillsTab();
+            if (tabId === 'dossier') loadDossierTab();
+        }
+
+        async function loadStudentDashboardData() {
+            // 1. Fetch Profile
+            try {
+                const profile = await API.getStudent(currentStudentId);
+                if (profile) {
+                    document.getElementById('kpi-cgpa').innerText = profile.currentCgpa ? profile.currentCgpa.toFixed(2) : 'N/A';
+                    document.getElementById('kpi-semester').innerText = `Sem ${profile.semester || 1}`;
+                    document.getElementById('kpi-department').innerText = profile.department || 'CSE Department';
+
+                    document.getElementById('dossier-name').innerText = profile.name || currentStudentId;
+                    document.getElementById('dossier-roll').innerText = profile.studentId || currentStudentId;
+                    document.getElementById('dossier-sem').innerText = `Semester ${profile.semester || 1}`;
+                    document.getElementById('dossier-cgpa').innerText = profile.currentCgpa ? profile.currentCgpa.toFixed(2) : 'N/A';
+                    if (profile.department) document.getElementById('dossier-dept').innerText = profile.department;
+                }
+            } catch (err) {
+                console.error("Profile load:", err);
+            }
+
+            // 2. Fetch Backlogs
+            try {
+                const backlogs = await API.getBacklogs(currentStudentId);
+                const backlogCount = (backlogs && Array.isArray(backlogs)) ? backlogs.length : 0;
+                document.getElementById('kpi-backlogs').innerText = backlogCount;
+                if (backlogCount > 0) {
+                    document.getElementById('kpi-backlogs-status').innerText = `${backlogCount} Active Remedial(s)`;
+                    document.getElementById('kpi-backlogs-status').className = 'kpi-delta negative';
+                }
+            } catch (err) {
+                console.error("Backlogs load:", err);
+            }
+
+            // 3. Fetch Attendance
+            try {
+                const attendance = await API.getAttendance(currentStudentId);
+                let avgAtt = 75.0;
+                if (attendance && attendance.length > 0) {
+                    const sum = attendance.reduce((acc, curr) => acc + (curr.attendancePercentage || 0), 0);
+                    avgAtt = sum / attendance.length;
+                }
+                document.getElementById('kpi-attendance').innerText = `${avgAtt.toFixed(1)}%`;
+                document.getElementById('dossier-att').innerText = `${avgAtt.toFixed(1)}%`;
+                if (avgAtt < 75.0) {
+                    document.getElementById('kpi-attendance-status').innerText = 'Warning: Below 75% Limit';
+                    document.getElementById('kpi-attendance-status').className = 'kpi-delta negative';
+                }
+            } catch (err) {
+                console.error("Attendance load:", err);
+            }
+
+            // 4. Fetch Advisory Prediction
+            try {
+                const pred = await API.getAdvisoryPrediction(currentStudentId);
+                if (pred) {
+                    renderPredictions(pred);
+
+                    // Pre-populate dossier
+                    const riskBadge = document.getElementById('dossier-risk-tag');
+                    riskBadge.innerText = `${pred.riskLevel || 'LOW'} RISK`;
+                    riskBadge.className = `badge ${pred.riskLevel === 'HIGH' ? 'badge-high' : pred.riskLevel === 'MODERATE' ? 'badge-mod' : 'badge-low'}`;
+                    document.getElementById('dossier-risk-score').innerText = (pred.dropoutRisk != null) ? pred.dropoutRisk.toFixed(2) : '0.00';
+
+                    const placeScore = Math.round((pred.placementProbability || 0) * 100);
+                    const placeBadge = document.getElementById('dossier-place-tag');
+                    placeBadge.innerText = placeScore >= 75 ? 'READY' : placeScore >= 50 ? 'DEVELOPING' : 'AT RISK';
+                    placeBadge.className = `badge ${placeScore >= 75 ? 'badge-low' : placeScore >= 50 ? 'badge-mod' : 'badge-high'}`;
+                    document.getElementById('dossier-place-score').innerText = `${placeScore}%`;
+
+                    document.getElementById('dossier-recommendation').innerText = pred.recommendation || 'Standard academic progression.';
+                }
+            } catch (err) {
+                console.error("Prediction load:", err);
+            }
+
+            // 5. Render SGPA Trajectory Chart
+            try {
+                const records = await API.getAcademicRecords(currentStudentId);
+                renderTrajectoryChart(records || []);
+            } catch (err) {
+                console.error("Academic records load:", err);
+            }
+        }
+
+        function renderPredictions(pred) {
+            // Dropout Risk
+            const dropoutScore = (pred.dropoutRisk != null) ? pred.dropoutRisk.toFixed(2) : '0.00';
+            document.getElementById('val-dropout-score').innerText = dropoutScore;
+            const dropoutBadge = document.getElementById('badge-dropout-tier');
+            dropoutBadge.innerText = `${pred.riskLevel || 'LOW'} RISK`;
+            if (pred.riskLevel === 'HIGH') dropoutBadge.className = 'badge badge-high';
+            else if (pred.riskLevel === 'MODERATE') dropoutBadge.className = 'badge badge-mod';
+            else dropoutBadge.className = 'badge badge-low';
+
+            // Placement Probability
+            const placementScore = Math.round((pred.placementProbability || 0) * 100);
+            document.getElementById('val-placement-score').innerText = `${placementScore}%`;
+            const placementBadge = document.getElementById('badge-placement-tier');
+            if (placementScore >= 75) {
+                placementBadge.innerText = 'PLACEMENT READY';
+                placementBadge.className = 'badge badge-low';
+            } else if (placementScore >= 50) {
+                placementBadge.innerText = 'DEVELOPING';
+                placementBadge.className = 'badge badge-mod';
+            } else {
+                placementBadge.innerText = 'AT RISK';
+                placementBadge.className = 'badge badge-high';
+            }
+
+            // Contributing Factors
+            const factors = pred.contributingFactors || [];
+            const factorsContainer = document.getElementById('dropout-factors-list');
+            const placeContainer = document.getElementById('placement-factors-list');
+            factorsContainer.innerHTML = '';
+            placeContainer.innerHTML = '';
+
+            if (factors.length === 0) {
+                factorsContainer.innerHTML = '<div class="factor-tag">&#10003; Consistent attendance above 75% threshold</div>';
+                placeContainer.innerHTML = '<div class="factor-tag">&#10003; Solid cumulative grade point average (CGPA)</div>';
+            } else {
+                factors.forEach((f, idx) => {
+                    const tag = document.createElement('div');
+                    tag.className = 'factor-tag';
+                    tag.innerHTML = `<span>&bull;</span> <span>${f}</span>`;
+                    if (idx % 2 === 0) factorsContainer.appendChild(tag);
+                    else placeContainer.appendChild(tag);
+                });
+            }
+
+            // Recommendation
+            document.getElementById('overview-recommendation-box').innerHTML = `
+                <div style="background: var(--surface-elevated); padding: 16px; border-radius: var(--radius-sm); border-left: 4px solid var(--accent-emerald);">
+                    <strong>Advisory Directive:</strong> ${pred.recommendation || 'Maintain continuous academic performance.'}
+                    <div style="margin-top: 6px; font-size: 0.8rem; color: var(--text-muted);">
+                        Engine: <em>${pred.modelType || 'Scikit-Learn Random Forest'}</em>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTrajectoryChart(records) {
+            const ctx = document.getElementById('sgpaTrajectoryChart').getContext('2d');
+            if (trajectoryChartInstance) trajectoryChartInstance.destroy();
+
+            const labels = records.length > 0 ? records.map(r => `Sem ${r.semester}`) : ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'];
+            const dataSgpa = records.length > 0 ? records.map(r => r.sgpa) : [8.2, 8.4, 8.7, 8.8, 8.65];
+            const benchmark = labels.map(() => 8.0);
+
+            trajectoryChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Your SGPA',
+                            data: dataSgpa,
+                            borderColor: '#1E5642',
+                            backgroundColor: 'rgba(30, 86, 66, 0.08)',
+                            fill: true,
+                            tension: 0.2,
+                            borderWidth: 2.5,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#1E5642'
+                        },
+                        {
+                            label: 'Chitkara Benchmark (8.0)',
+                            data: benchmark,
+                            borderColor: '#94A3B8',
+                            borderDash: [5, 5],
+                            borderWidth: 1.5,
+                            fill: false,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 4.0,
+                            max: 10.0,
+                            ticks: { stepSize: 1.0 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        async function loadSemesterAcademics() {
+            try {
+                const records = await API.getAcademicRecords(currentStudentId);
+                const tbody = document.getElementById('semester-records-tbody');
+                tbody.innerHTML = '';
+                if (!records || records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No semester records logged.</td></tr>';
+                } else {
+                    records.forEach(r => {
+                        const ratio = r.totalCredits > 0 ? Math.round((r.earnedCredits / r.totalCredits) * 100) : 100;
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>Semester ${r.semester}</strong></td>
+                                <td class="font-mono" style="font-weight: 700; color: var(--accent-emerald);">${r.sgpa.toFixed(2)}</td>
+                                <td>${r.totalCredits}</td>
+                                <td>${r.earnedCredits}</td>
+                                <td>${ratio}%</td>
+                                <td><span class="badge ${ratio === 100 ? 'badge-low' : 'badge-mod'}">${ratio === 100 ? 'All Cleared' : 'Deficit'}</span></td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                // Marks
+                const marks = await API.getSubjectMarks(currentStudentId);
+                const marksTbody = document.getElementById('subject-marks-tbody');
+                marksTbody.innerHTML = '';
+                if (!marks || marks.length === 0) {
+                    marksTbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No subject marks found for current semester.</td></tr>';
+                } else {
+                    marks.forEach(m => {
+                        const score = m.marks || 0;
+                        let badgeClass = 'badge-low';
+                        if (score < 50) badgeClass = 'badge-high';
+                        else if (score < 65) badgeClass = 'badge-mod';
+
+                        marksTbody.innerHTML += `
+                            <tr>
+                                <td class="font-mono"><strong>${m.subjectCode}</strong></td>
+                                <td>${m.subjectName}</td>
+                                <td>Sem ${m.semester}</td>
+                                <td class="font-mono" style="font-weight: 600;">${score.toFixed(1)}</td>
+                                <td class="font-mono" style="font-weight: 700;">${m.grade || 'N/A'}</td>
+                                <td><span class="badge ${badgeClass}">${score >= 50 ? 'Passed' : 'Remedial Required'}</span></td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function loadAttendanceTab() {
+            try {
+                const attList = await API.getAttendance(currentStudentId);
+                const tbody = document.getElementById('attendance-tbody');
+                tbody.innerHTML = '';
+                if (!attList || attList.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No attendance records found.</td></tr>';
+                    return;
+                }
+
+                attList.forEach(a => {
+                    const pct = a.attendancePercentage || 0;
+                    const isEligible = pct >= 75.0;
+                    const barColor = isEligible ? 'var(--accent-emerald)' : '#DC2626';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="font-mono"><strong>${a.subjectCode}</strong></td>
+                            <td>${a.subjectName}</td>
+                            <td class="font-mono" style="font-weight: 700; color: ${barColor};">${pct.toFixed(1)}%</td>
+                            <td style="width: 180px;">
+                                <div class="attendance-bar-bg">
+                                    <div class="attendance-bar-fill" style="width: ${Math.min(100, pct)}%; background: ${barColor};"></div>
+                                </div>
+                            </td>
+                            <td><span class="badge ${isEligible ? 'badge-low' : 'badge-high'}">${isEligible ? 'Eligible' : 'Detained Risk'}</span></td>
+                            <td style="font-size: 0.82rem; color: var(--text-muted);">${isEligible ? 'Maintain current attendance pattern.' : 'Attend next classes without fail to reach 75% limit.'}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function loadWeakSubjectsTab() {
+            try {
+                const weakList = await API.getWeakSubjects(currentStudentId);
+                const badge = document.getElementById('weak-subjects-count-badge');
+                const count = weakList ? weakList.length : 0;
+                badge.innerText = `${count} Flagged Area(s)`;
+                badge.className = count === 0 ? 'badge badge-low' : 'badge badge-high';
+
+                const container = document.getElementById('weak-subjects-container');
+                container.innerHTML = '';
+
+                if (!weakList || weakList.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; padding: 30px; color: var(--accent-emerald);">
+                            <h4>&#10003; No Academic Weaknesses Detected</h4>
+                            <p style="font-size: 0.88rem; margin-top: 4px;">All courses meet the minimum safety threshold (Marks &gt; 50% and Attendance &gt; 75%).</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                weakList.forEach(w => {
+                    const isCrit = w.weaknessSeverity === 'CRITICAL';
+                    container.innerHTML += `
+                        <div class="diagnostic-box ${isCrit ? 'high' : 'mod'}">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                                <div>
+                                    <span class="font-mono" style="font-weight: 700; font-size: 0.95rem;">${w.subjectCode}: ${w.subjectName}</span>
+                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+                                        Marks: <strong>${(w.marks != null) ? w.marks.toFixed(1) + '%' : 'N/A'}</strong> | Grade: <strong>${w.grade || 'N/A'}</strong> | Attendance: <strong>${w.attendancePercentage ? w.attendancePercentage.toFixed(1) + '%' : 'N/A'}</strong>
+                                    </div>
+                                </div>
+                                <span class="badge ${isCrit ? 'badge-high' : 'badge-mod'}">${w.weaknessSeverity}</span>
+                            </div>
+                            <div style="font-size: 0.88rem; color: var(--text-main); margin-top: 8px;">
+                                <strong>Remedial Plan:</strong> ${w.recommendedAction}
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function loadSkillsTab() {
+            try {
+                const skills = await API.getSkills(currentStudentId);
+                const tbody = document.getElementById('skills-tbody');
+                tbody.innerHTML = '';
+                if (!skills || skills.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">No technical skills or certifications registered yet.</td></tr>';
+                    return;
+                }
+
+                skills.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${s.skillName}</strong></td>
+                            <td>${s.certificationName}</td>
+                            <td class="font-mono">${s.certificationDate || 'Verified'}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function handleAddSkill(e) {
+            e.preventDefault();
+            const skill = document.getElementById('input-skill-name').value.trim();
+            const cert = document.getElementById('input-cert-name').value.trim();
+
+            try {
+                await API.addSkill(currentStudentId, skill, cert);
+                showToast("Certification successfully added!", "success");
+                document.getElementById('input-skill-name').value = '';
+                document.getElementById('input-cert-name').value = '';
+                loadSkillsTab();
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        }
+
+        async function loadDossierTab() {
+            try {
+                const profile = await API.getStudent(currentStudentId);
+                const pred = await API.getAdvisoryPrediction(currentStudentId);
+                const attList = await API.getAttendance(currentStudentId);
+                let avgAtt = 75.0;
+                if (attList && attList.length > 0) {
+                    avgAtt = attList.reduce((acc, c) => acc + (c.attendancePercentage || 0), 0) / attList.length;
+                }
+
+                if (profile) {
+                    document.getElementById('dossier-name').innerText = profile.name || currentStudentId;
+                    document.getElementById('dossier-roll').innerText = profile.studentId || currentStudentId;
+                    document.getElementById('dossier-sem').innerText = `Semester ${profile.semester || 1}`;
+                    document.getElementById('dossier-cgpa').innerText = profile.currentCgpa ? profile.currentCgpa.toFixed(2) : 'N/A';
+                    if (profile.department) document.getElementById('dossier-dept').innerText = profile.department;
+                }
+                document.getElementById('dossier-att').innerText = `${avgAtt.toFixed(1)}%`;
+
+                if (pred) {
+                    const riskBadge = document.getElementById('dossier-risk-tag');
+                    riskBadge.innerText = `${pred.riskLevel || 'LOW'} RISK`;
+                    riskBadge.className = `badge ${pred.riskLevel === 'HIGH' ? 'badge-high' : pred.riskLevel === 'MODERATE' ? 'badge-mod' : 'badge-low'}`;
+                    document.getElementById('dossier-risk-score').innerText = (pred.dropoutRisk != null) ? pred.dropoutRisk.toFixed(2) : '0.00';
+
+                    const placeScore = Math.round((pred.placementProbability || 0) * 100);
+                    const placeBadge = document.getElementById('dossier-place-tag');
+                    placeBadge.innerText = placeScore >= 75 ? 'READY' : placeScore >= 50 ? 'DEVELOPING' : 'AT RISK';
+                    placeBadge.className = `badge ${placeScore >= 75 ? 'badge-low' : placeScore >= 50 ? 'badge-mod' : 'badge-high'}`;
+                    document.getElementById('dossier-place-score').innerText = `${placeScore}%`;
+
+                    document.getElementById('dossier-recommendation').innerText = pred.recommendation || 'Standard academic progression.';
+                }
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

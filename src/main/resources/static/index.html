@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Academic Intelligence Platform | Chitkara University</title>
+    <link rel="stylesheet" href="/css/academic-observatory.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .hero-section {
+            padding: 70px 0 50px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            background: linear-gradient(180deg, #FFFFFF 0%, #FBFBFA 100%);
+        }
+        .hero-badge {
+            display: inline-block;
+            background: var(--accent-sand);
+            color: var(--accent-emerald);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 20px;
+        }
+        .hero-title {
+            font-size: 3rem;
+            max-width: 860px;
+            margin-bottom: 20px;
+            line-height: 1.15;
+            color: var(--text-main);
+        }
+        .hero-lead {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 760px;
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .stat-banner {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            padding: 40px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .stat-item h3 {
+            font-size: 2.5rem;
+            font-family: var(--font-mono);
+            color: var(--accent-emerald);
+            margin-bottom: 4px;
+        }
+        .stat-item p {
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+        .architecture-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+        }
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 32px;
+        }
+        @media (max-width: 900px) {
+            .stat-banner { grid-template-columns: repeat(2, 1fr); }
+            .portal-grid { grid-template-columns: 1fr; }
+            .hero-title { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Navigation -->
+    <nav class="site-nav">
+        <div class="app-container nav-inner">
+            <a href="/" class="brand-wrapper">
+                <span class="brand-badge">CU-CSE</span>
+                <div>
+                    <div class="brand-title">Academic Observatory</div>
+                    <div class="brand-sub">University Academic Intelligence Platform</div>
+                </div>
+            </a>
+            <ul class="nav-links">
+                <li><a href="/" class="active">Overview</a></li>
+                <li><a href="#architecture">Architecture</a></li>
+                <li><a href="#models">ML Engines</a></li>
+                <li><a href="#team">Research Team</a></li>
+                <li><a href="/login.html" class="btn btn-secondary btn-sm">Sign In</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero-section">
+        <div class="app-container">
+            <span class="hero-badge">Exploratory & Research Project (EP/IROP) • Chitkara University</span>
+            <h1 class="hero-title">Predictive Academic Intelligence & Explainable Student Monitoring</h1>
+            <p class="hero-lead">
+                Transforming raw semester records, marks, attendance, and backlogs into proactive, forward-looking insights. 
+                Dual Scikit-learn predictive engines flag dropout risk and estimate campus placement likelihood weeks ahead of examinations.
+            </p>
+            <div class="hero-actions">
+                <a href="/login.html" class="btn btn-primary" style="padding: 12px 24px; font-size: 1rem;">Launch Observatory Portal &rarr;</a>
+                <a href="#portals" class="btn btn-secondary" style="padding: 12px 20px; font-size: 1rem;">Explore Role Views</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Statistical Impact Banner -->
+    <section class="app-container">
+        <div class="stat-banner">
+            <div class="stat-item">
+                <h3>92.9%</h3>
+                <p>Dropout Risk Classifier Test Accuracy</p>
+            </div>
+            <div class="stat-item">
+                <h3>87.1%</h3>
+                <p>Placement Readiness Prediction Accuracy</p>
+            </div>
+            <div class="stat-item">
+                <h3>4–6 Wks</h3>
+                <p>Early Warning Counseling Lead Time</p>
+            </div>
+            <div class="stat-item">
+                <h3>PostgreSQL</h3>
+                <p>Relational Multi-Tier Secure Database</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Role Portals Directory -->
+    <section class="app-container" id="portals" style="padding: 60px 0;">
+        <div style="text-align: center; max-width: 700px; margin: 0 auto 40px auto;">
+            <h2 style="font-size: 2.2rem; margin-bottom: 12px;">Three Tailored Stakeholder Observatories</h2>
+            <p>Designed around the user's primary decision point—private diagnostics for students, operational triage for faculty, and aggregated trends for institutional leadership.</p>
+        </div>
+
+        <div class="portal-grid">
+            <!-- Student Portal -->
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <span class="badge badge-low" style="margin-bottom: 12px;">Student Role</span>
+                    <h3 style="font-size: 1.4rem; margin-bottom: 10px;">Student Observatory</h3>
+                    <p style="font-size: 0.92rem; margin-bottom: 16px;">
+                        Strictly private self-records view. Track semester SGPA trajectory, review explainable dropout and placement forecasts, pinpoint weak subjects, and export counseling dossiers.
+                    </p>
+                    <ul style="list-style: none; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+                        <li style="margin-bottom: 6px;">&#10003; Semester SGPA Progression Chart</li>
+                        <li style="margin-bottom: 6px;">&#10003; Dual Predictive Diagnostic Gauges</li>
+                        <li style="margin-bottom: 6px;">&#10003; Weak Subject Remedial Action Plan</li>
+                        <li>&#10003; Printable Academic Dossier (PDF)</li>
+                    </ul>
+                </div>
+                <a href="/login.html" class="btn btn-secondary" style="width: 100%;">Enter Student Portal &rarr;</a>
+            </div>
+
+            <!-- Faculty Portal -->
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <span class="badge badge-mod" style="margin-bottom: 12px;">Faculty / Mentor Role</span>
+                    <h3 style="font-size: 1.4rem; margin-bottom: 10px;">Mentoring & Early Warning</h3>
+                    <p style="font-size: 0.92rem; margin-bottom: 16px;">
+                        Prioritized triage queue of struggling students. Filter by low attendance (&lt;75%), active backlogs, and risk tiers to conduct timely, data-backed counseling.
+                    </p>
+                    <ul style="list-style: none; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+                        <li style="margin-bottom: 6px;">&#10003; Prioritized Early-Warning Queue</li>
+                        <li style="margin-bottom: 6px;">&#10003; Filter by Attendance &lt; 75% & Backlogs</li>
+                        <li style="margin-bottom: 6px;">&#10003; Student Deep-Dive Profile Drawer</li>
+                        <li>&#10003; Batch Counseling CSV Export</li>
+                    </ul>
+                </div>
+                <a href="/login.html" class="btn btn-secondary" style="width: 100%;">Enter Faculty Portal &rarr;</a>
+            </div>
+
+            <!-- Admin Portal -->
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <span class="badge badge-high" style="margin-bottom: 12px;">Administrator Role</span>
+                    <h3 style="font-size: 1.4rem; margin-bottom: 10px;">Institutional Observatory</h3>
+                    <p style="font-size: 0.92rem; margin-bottom: 16px;">
+                        Aggregated and de-identified cohort analytics. Monitor department-level GPA distributions, attendance-CGPA correlation scatter mappings, and CSV batch ingestion.
+                    </p>
+                    <ul style="list-style: none; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+                        <li style="margin-bottom: 6px;">&#10003; Departmental CGPA Averages</li>
+                        <li style="margin-bottom: 6px;">&#10003; Attendance-Performance Correlation Studio</li>
+                        <li style="margin-bottom: 6px;">&#10003; Two-Stage CSV Preview & Commit Ingestion</li>
+                        <li>&#10003; Prediction & System Health Audit Log</li>
+                    </ul>
+                </div>
+                <a href="/login.html" class="btn btn-secondary" style="width: 100%;">Enter Admin Portal &rarr;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture & ML Section -->
+    <section class="app-container" id="architecture" style="padding: 40px 0 60px 0; border-top: 1px solid var(--border-subtle);">
+        <div style="max-width: 800px; margin-bottom: 32px;">
+            <span class="badge badge-info" style="margin-bottom: 8px;">Full Stack Specification</span>
+            <h2 style="font-size: 2rem; margin-bottom: 12px;">Multi-Tier Architecture Grounded in Research</h2>
+            <p>Built following the published methodology outlined in our project synopsis and symposium presentation.</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;" id="models">
+            <div class="architecture-card">
+                <h4 style="color: var(--accent-emerald); margin-bottom: 8px;">1. Client Web Layer</h4>
+                <p style="font-size: 0.88rem;">"The Academic Observatory" editorial user interface featuring modular views, interactive Chart.js visualizations, and responsive accessibility.</p>
+            </div>
+            <div class="architecture-card">
+                <h4 style="color: var(--accent-emerald); margin-bottom: 8px;">2. Spring Boot Core</h4>
+                <p style="font-size: 0.88rem;">Java 17/23 REST backend enforcing stateless JWT security, method authorization, CSV validation pipelines, and transactional entity mapping.</p>
+            </div>
+            <div class="architecture-card">
+                <h4 style="color: var(--accent-emerald); margin-bottom: 8px;">3. Python ML Microservice</h4>
+                <p style="font-size: 0.88rem;">Flask/FastAPI microservice running Scikit-Learn Random Forest classifiers on port 8000, accompanied by a resilient Java heuristic fallback.</p>
+            </div>
+            <div class="architecture-card">
+                <h4 style="color: var(--accent-emerald); margin-bottom: 8px;">4. PostgreSQL Relational Store</h4>
+                <p style="font-size: 0.88rem;">PostgreSQL relational database with foreign key integrity, with H2 in-memory profile for standalone demonstration portability.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Research Attribution Footer -->
+    <footer style="background: var(--surface-bg); border-top: 1px solid var(--border-subtle); padding: 50px 0;" id="team">
+        <div class="app-container" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 30px;">
+            <div style="max-width: 480px;">
+                <div class="brand-title" style="margin-bottom: 8px;">University Academic Intelligence Platform</div>
+                <p style="font-size: 0.88rem; margin-bottom: 16px;">
+                    Department of Computer Science and Engineering<br>
+                    Chitkara University Institute of Engineering and Technology<br>
+                    Punjab, India
+                </p>
+                <p style="font-size: 0.82rem; color: var(--text-muted);">
+                    Project Supervision: <strong>Dr. Preeti Saini</strong>, Assistant Professor, Department of CSE.
+                </p>
+            </div>
+
+            <div>
+                <h4 style="margin-bottom: 12px; font-size: 0.95rem;">Project Team (Group 22)</h4>
+                <ul style="list-style: none; font-size: 0.88rem; color: var(--text-muted); line-height: 1.8;">
+                    <li><strong>Seerat Kaur</strong> — Roll No. 2310992285</li>
+                    <li><strong>Pari Sharma</strong> — Roll No. 2310992253</li>
+                    <li><strong>Tanisha Singhal</strong> — Roll No. 2310992463</li>
+                    <li><strong>Vivek Kumar</strong> — Roll No. 2310992323</li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 style="margin-bottom: 12px; font-size: 0.95rem;">Quick Access</h4>
+                <ul style="list-style: none; font-size: 0.88rem; line-height: 1.8;">
+                    <li><a href="/login.html" style="color: var(--accent-emerald); text-decoration: none;">Sign In to Portal</a></li>
+                    <li><a href="/api/ingestion/template" style="color: var(--accent-emerald); text-decoration: none;">Download CSV Template</a></li>
+                    <li><a href="http://localhost:8000/health" target="_blank" style="color: var(--accent-emerald); text-decoration: none;">Python ML Service Health &rarr;</a></li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

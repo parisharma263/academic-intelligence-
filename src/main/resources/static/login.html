@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Portal | Academic Observatory</title>
+    <link rel="stylesheet" href="/css/academic-observatory.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #FBFBFA 0%, #F1EFEA 100%);
+        }
+        .auth-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 480px;
+            padding: 40px;
+            box-shadow: var(--shadow-lg);
+        }
+        .demo-box {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-top: 24px;
+        }
+        .demo-btn {
+            background: #FFFFFF;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        .demo-btn:hover {
+            border-color: var(--accent-emerald);
+            background: var(--surface-bg);
+            box-shadow: var(--shadow-sm);
+        }
+        .password-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .password-toggle-btn {
+            position: absolute;
+            right: 12px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.15s ease;
+        }
+        .password-toggle-btn:hover {
+            color: var(--accent-emerald);
+        }
+        .admin-policy-banner {
+            background: #F1F5F9;
+            border-left: 3px solid var(--accent-teal);
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div style="text-align: center; margin-bottom: 24px;">
+                <span class="brand-badge" style="margin-bottom: 12px;">Chitkara University</span>
+                <h1 style="font-size: 1.85rem; margin-bottom: 6px;">The Academic Observatory</h1>
+                <p style="font-size: 0.88rem;">Academic Intelligence & Predictive Analytics</p>
+            </div>
+
+            <!-- Institutional Provisioning Notice -->
+            <div class="admin-policy-banner">
+                <strong>Institutional Access Only:</strong> Student and faculty IDs are provisioned exclusively by Institutional Administrators.
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label" for="username">User ID / Roll Number</label>
+                    <input type="text" id="username" class="form-control" placeholder="e.g. 2310992285 or faculty_preeti" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="password" class="form-control" placeholder="Enter your password" required style="padding-right: 44px;" autocomplete="current-password">
+                        <button type="button" class="password-toggle-btn" id="toggle-password-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Toggle password visibility">
+                            <!-- Eye Open SVG -->
+                            <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <!-- Eye Closed SVG -->
+                            <svg id="eye-off-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 1rem;">
+                    Sign In to Observatory &rarr;
+                </button>
+            </form>
+
+            <!-- One-Click Demo Role Switcher -->
+            <div class="demo-box">
+                <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; letter-spacing: 0.5px;">
+                    Fast Evaluation • One-Click Demo Logins
+                </div>
+                
+                <button type="button" class="demo-btn" onclick="fillDemo('2310992285', 'student123')">
+                    <div>
+                        <strong style="color: var(--accent-emerald);">Student (High Performer)</strong>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Seerat Kaur (Roll: 2310992285, CGPA: 8.65)</div>
+                    </div>
+                    <span class="badge badge-low">Student</span>
+                </button>
+
+                <button type="button" class="demo-btn" onclick="fillDemo('2310992323', 'student123')">
+                    <div>
+                        <strong style="color: #9B1C1C;">Student (At-Risk Early Warning)</strong>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Vivek Kumar (Roll: 2310992323, Backlogs: 2)</div>
+                    </div>
+                    <span class="badge badge-high">At-Risk</span>
+                </button>
+
+                <button type="button" class="demo-btn" onclick="fillDemo('faculty_preeti', 'faculty123')">
+                    <div>
+                        <strong style="color: var(--accent-teal);">Faculty Mentor Portal</strong>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Dr. Preeti Saini (Supervisor View)</div>
+                    </div>
+                    <span class="badge badge-mod">Faculty</span>
+                </button>
+
+                <button type="button" class="demo-btn" onclick="fillDemo('admin', 'admin123')">
+                    <div>
+                        <strong style="color: var(--text-main);">Institutional Administrator</strong>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">User Provisioning, Correlation & CSV Hub</div>
+                    </div>
+                    <span class="badge badge-info">Admin</span>
+                </button>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="/" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">&larr; Back to Public Observatory Overview</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eye-icon');
+            const eyeOffIcon = document.getElementById('eye-off-icon');
+
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeIcon.style.display = 'none';
+                eyeOffIcon.style.display = 'block';
+            } else {
+                pwdInput.type = 'password';
+                eyeIcon.style.display = 'block';
+                eyeOffIcon.style.display = 'none';
+            }
+        }
+
+        function fillDemo(user, pass) {
+            document.getElementById('username').value = user;
+            document.getElementById('password').value = pass;
+            showToast(`Loaded demo credentials for: ${user}`, 'info');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-login');
+            btn.disabled = true;
+            btn.innerText = "Authenticating...";
+
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+
+            try {
+                const res = await API.login(user, pass);
+                showToast(`Welcome back, ${res.name || res.username}!`, 'success');
+                setTimeout(() => AuthManager.redirectByRole(), 400);
+            } catch (err) {
+                showToast(err.message || "Invalid credentials", 'error');
+                btn.disabled = false;
+                btn.innerText = "Sign In to Observatory →";
+            }
+        }
+    </script>
+</body>
+</html>

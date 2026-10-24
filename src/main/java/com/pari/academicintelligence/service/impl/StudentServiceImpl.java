@@ -7,12 +7,14 @@ import com.pari.academicintelligence.entity.Student;
 import com.pari.academicintelligence.exception.DuplicateStudentException;
 import com.pari.academicintelligence.exception.StudentNotFoundException;
 import com.pari.academicintelligence.repository.StudentRepository;
+import com.pari.academicintelligence.security.StudentAccessValidator;
 import com.pari.academicintelligence.service.StudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class StudentServiceImpl implements StudentService {
 
     private final StudentRepository studentRepository;
+    private final StudentAccessValidator studentAccessValidator;
 
     @Override
     public StudentResponse createStudent(StudentCreateRequest request) {
@@ -46,6 +49,25 @@ public class StudentServiceImpl implements StudentService {
     public StudentResponse getStudentById(Long id) {
         Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new StudentNotFoundException("Student not found with ID: " + id));
+        return mapToResponse(student);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public StudentResponse getStudentByIdentifier(String identifier) {
+        if (studentAccessValidator != null) {
+            Student student = studentAccessValidator.findStudentAndVerifyAccess(identifier);
+            return mapToResponse(student);
+        }
+        Student student = studentRepository.findByStudentId(identifier)
+                .or(() -> {
+                    try {
+                        return studentRepository.findById(Long.parseLong(identifier));
+                    } catch (NumberFormatException e) {
+                        return Optional.empty();
+                    }
+                })
+                .orElseThrow(() -> new StudentNotFoundException("Student not found with identifier: " + identifier));
         return mapToResponse(student);
     }
 

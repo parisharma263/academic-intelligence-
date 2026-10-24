@@ -9,6 +9,7 @@ import java.util.List;
 public interface StudentService {
     StudentResponse createStudent(StudentCreateRequest request);
     StudentResponse getStudentById(Long id);
+    StudentResponse getStudentByIdentifier(String identifier);
     List<StudentResponse> getAllStudents();
     StudentResponse updateStudent(Long id, StudentUpdateRequest request);
     void deleteStudent(Long id);

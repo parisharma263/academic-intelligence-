@@ -16,4 +16,6 @@ public class JwtResponse {
     private String username;
     private String email;
     private Role role;
+    private String studentId;
+    private String name;
 }

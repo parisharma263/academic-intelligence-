@@ -25,8 +25,13 @@ public class StudentController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<StudentResponse> getStudentById(@PathVariable Long id) {
+    @GetMapping("/{identifier}")
+    public ResponseEntity<StudentResponse> getStudentByIdentifier(@PathVariable String identifier) {
+        StudentResponse response = studentService.getStudentByIdentifier(identifier);
+        return ResponseEntity.ok(response);
+    }
+
+    public ResponseEntity<StudentResponse> getStudentById(Long id) {
         StudentResponse response = studentService.getStudentById(id);
         return ResponseEntity.ok(response);
     }

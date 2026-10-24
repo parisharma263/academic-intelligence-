@@ -6,6 +6,7 @@ import com.pari.academicintelligence.dto.RegisterRequest;
 import com.pari.academicintelligence.entity.Role;
 import com.pari.academicintelligence.entity.User;
 import com.pari.academicintelligence.exception.UserAlreadyExistsException;
+import com.pari.academicintelligence.repository.StudentRepository;
 import com.pari.academicintelligence.repository.UserRepository;
 import com.pari.academicintelligence.security.CustomUserDetails;
 import com.pari.academicintelligence.security.JwtTokenProvider;
@@ -22,6 +23,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -31,6 +34,9 @@ class AuthServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private StudentRepository studentRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -80,6 +86,8 @@ class AuthServiceTest {
         when(userRepository.existsByEmail("john@university.edu")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encoded_password");
         when(userRepository.save(any(User.class))).thenReturn(sampleUser);
+        when(studentRepository.findByStudentId("john_student")).thenReturn(Optional.empty());
+        when(studentRepository.findByEmail("john@university.edu")).thenReturn(Optional.empty());
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
         when(tokenProvider.generateToken(any())).thenReturn("sample.jwt.token");
 
@@ -119,6 +127,9 @@ class AuthServiceTest {
     void login_Success_ReturnsJwtToken() {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
         when(tokenProvider.generateToken(any())).thenReturn("sample.jwt.token");
+        when(studentRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(studentRepository.findByStudentId("john_student")).thenReturn(Optional.empty());
+        when(studentRepository.findByEmail("john@university.edu")).thenReturn(Optional.empty());
 
         JwtResponse response = authService.login(loginRequest);
 

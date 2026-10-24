@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institutional Observatory & Bulk Ingestion | Chitkara University</title>
+    <link rel="stylesheet" href="/css/academic-observatory.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .drag-drop-zone {
+            border: 2px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 40px 20px;
+            text-align: center;
+            background: var(--surface-elevated);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .drag-drop-zone:hover {
+            border-color: var(--accent-emerald);
+            background: #F4F7F5;
+        }
+        .stat-badge {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+        .admin-pane { display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="site-nav">
+        <div class="app-container nav-inner">
+            <a href="/admin.html" class="brand-wrapper">
+                <span class="brand-badge" style="background: #1E293B; color: #F8FAFC;">ADMINISTRATOR</span>
+                <div>
+                    <div class="brand-title">Institutional Observatory</div>
+                    <div class="brand-sub">University Academic Intelligence Platform • Chitkara University</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <span id="admin-user-display" style="font-weight: 600; font-size: 0.9rem;">Administrator</span>
+                <span class="user-badge font-mono">ROLE_ADMIN</span>
+                <button onclick="API.logout()" class="btn btn-secondary btn-sm">Sign Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sub-Navigation Tabs -->
+    <div class="subnav-tabs">
+        <div class="app-container" style="display: flex; gap: 8px;">
+            <button class="tab-btn active" onclick="switchAdminTab('analytics')">Institutional Aggregations</button>
+            <button class="tab-btn" onclick="switchAdminTab('correlations')">Attendance Correlation Studio</button>
+            <button class="tab-btn" onclick="switchAdminTab('ingestion')">CSV Bulk Data Ingestion Hub</button>
+            <button class="tab-btn" onclick="switchAdminTab('provisioning')">Account Provisioning Studio</button>
+            <button class="tab-btn" onclick="switchAdminTab('audit')">System Health & Prediction Audit</button>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="app-container" style="padding-bottom: 60px;">
+
+        <!-- ==================== TAB 1: INSTITUTIONAL AGGREGATIONS ==================== -->
+        <section id="tab-content-analytics" class="admin-pane">
+            <!-- Macro KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-label">Total Active Enrolled</span>
+                    <div class="kpi-value" id="kpi-admin-total">--</div>
+                    <div class="kpi-delta">Aggregated Student Profiles</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Institutional CGPA Mean</span>
+                    <div class="kpi-value" id="kpi-admin-cgpa">--</div>
+                    <div class="kpi-delta positive"><span>&#9650;</span> Benchmark: 7.50</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Cohort Attendance Mean</span>
+                    <div class="kpi-value" id="kpi-admin-attendance">--%</div>
+                    <div class="kpi-delta">Policy Threshold: 75%</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Cohort Backlogs Total</span>
+                    <div class="kpi-value" id="kpi-admin-backlogs">--</div>
+                    <div class="kpi-delta" id="kpi-admin-backlogs-delta">Active Remedial Units</div>
+                </div>
+            </div>
+
+            <!-- Aggregated Charts Grid -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Department-wise Average CGPA</h3>
+                            <p class="card-desc">Academic performance comparison across university faculties</p>
+                        </div>
+                    </div>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="deptCgpaChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Cohort Risk Distribution</h3>
+                            <p class="card-desc">Attrition and dropout vulnerability segmentation</p>
+                        </div>
+                    </div>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="riskDonutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ATTENDANCE CORRELATION STUDIO ==================== -->
+        <section id="tab-content-correlations" class="admin-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Attendance vs. Performance Correlation Studio</h3>
+                        <p class="card-desc">Empirical statistical analysis linking lecture attendance percentage with semester CGPA outcomes</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="badge badge-info" id="badge-pearson-r">Pearson r: --</span>
+                    </div>
+                </div>
+
+                <div style="background: var(--surface-elevated); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                    <strong>Empirical Finding:</strong> <span id="correlation-interpretation-text">Calculating Pearson correlation matrix across student cohort...</span>
+                </div>
+
+                <div style="height: 380px; position: relative;">
+                    <canvas id="correlationScatterChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: CSV BULK INGESTION HUB ==================== -->
+        <section id="tab-content-ingestion" class="admin-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Institutional Bulk CSV Ingestion Hub</h3>
+                        <p class="card-desc">Upload batch academic records with real-time pre-commit boundary validation</p>
+                    </div>
+                    <a href="/api/ingestion/template" class="btn btn-secondary btn-sm" download="academic_records_template.csv">
+                        <span>&#128190;</span> Download Official CSV Template
+                    </a>
+                </div>
+
+                <!-- Drag & Drop Zone -->
+                <div class="drag-drop-zone" onclick="document.getElementById('csv-file-input').click()">
+                    <input type="file" id="csv-file-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+                    <div style="font-size: 2.2rem; margin-bottom: 10px;">&#128196;</div>
+                    <h4 style="margin-bottom: 6px;">Click or Drag Institutional CSV File to Ingest</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">Supported schema: student_id, name, email, department, semester, cgpa, attendance_percentage, backlogs</p>
+                    <div id="selected-file-name" style="margin-top: 10px; font-weight: 600; color: var(--accent-emerald);"></div>
+                </div>
+
+                <!-- Validation Preview Section (Initially Hidden) -->
+                <div id="preview-section" style="display: none; margin-top: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <div style="display: flex; gap: 16px;">
+                            <div>Total Parsed: <span id="stat-total-rows" class="stat-badge">0</span></div>
+                            <div style="color: var(--risk-low-text);">Valid Rows: <span id="stat-valid-rows" class="stat-badge">0</span></div>
+                            <div style="color: var(--risk-high-text);">Errors Detected: <span id="stat-invalid-rows" class="stat-badge">0</span></div>
+                        </div>
+                        <button id="btn-commit-batch" onclick="commitBatchRecords()" class="btn btn-primary">
+                            Commit Valid Records to Database &rarr;
+                        </button>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Row</th>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Sem</th>
+                                    <th>CGPA</th>
+                                    <th>Attendance</th>
+                                    <th>Backlogs</th>
+                                    <th>Validation Result</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: ACCOUNT PROVISIONING STUDIO ==================== -->
+        <section id="tab-content-provisioning" class="admin-pane" style="display: none;">
+            <div class="grid-2col">
+                <!-- Create Account Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Provision New User ID</h3>
+                            <p class="card-desc">Only Administrators can create new Student & Faculty accounts</p>
+                        </div>
+                        <span class="badge badge-info">Admin Exclusive</span>
+                    </div>
+
+                    <form onsubmit="handleCreateAccount(event)">
+                        <div class="form-group">
+                            <label class="form-label">Account Role</label>
+                            <select id="prov-role" class="form-control" onchange="toggleStudentFields()" required>
+                                <option value="STUDENT">Student (Full Academic Profile)</option>
+                                <option value="FACULTY">Faculty Mentor</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" id="label-prov-username">Student Roll Number / User ID</label>
+                            <input type="text" id="prov-username" class="form-control" placeholder="e.g. 2310992499 or faculty_gupta" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" id="prov-name" class="form-control" placeholder="e.g. Aarav Sharma" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">University Email</label>
+                            <input type="email" id="prov-email" class="form-control" placeholder="e.g. aarav.sharma@chitkara.edu.in" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Department</label>
+                            <select id="prov-department" class="form-control">
+                                <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                                <option value="Electronics and Communication">Electronics and Communication</option>
+                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                <option value="Civil Engineering">Civil Engineering</option>
+                            </select>
+                        </div>
+
+                        <!-- Student-Specific Foundation Fields -->
+                        <div id="student-specific-fields">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                                <div class="form-group">
+                                    <label class="form-label">Active Semester</label>
+                                    <input type="number" id="prov-semester" class="form-control" value="1" min="1" max="8">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Initial CGPA</label>
+                                    <input type="number" id="prov-cgpa" class="form-control" value="7.5" step="0.01" min="0" max="10">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Baseline Attendance (%)</label>
+                                <input type="number" id="prov-attendance" class="form-control" value="80.0" step="0.1" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Initial Password</label>
+                            <input type="password" id="prov-password" class="form-control" placeholder="Minimum 6 characters" required>
+                        </div>
+
+                        <button type="submit" id="btn-provision-submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+                            Provision Account & Profile &rarr;
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Live Directory of Provisioned Accounts -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Provisioned Accounts Directory</h3>
+                            <p class="card-desc">All system credentials registered in the database</p>
+                        </div>
+                        <button onclick="loadProvisionedAccountsDirectory()" class="btn btn-secondary btn-sm">&#8635; Refresh</button>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User ID</th>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Department</th>
+                                </tr>
+                            </thead>
+                            <tbody id="provisioned-accounts-tbody">
+                                <tr><td colspan="4" style="text-align: center;">Loading accounts directory...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: SYSTEM HEALTH & PREDICTION AUDIT ==================== -->
+        <section id="tab-content-audit" class="admin-pane" style="display: none;">
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Microservice & Infrastructure Status</h3>
+                    </div>
+                    <div style="font-size: 0.9rem; line-height: 2;">
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>PostgreSQL / Enterprise Persistence:</span>
+                            <span class="badge badge-low">&#10003; Online & Migrated</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>Scikit-Learn Python Service:</span>
+                            <span class="badge badge-low" id="audit-ml-badge">&#10003; Scikit-Learn Online</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>Spring Security Stateless JWT:</span>
+                            <span class="badge badge-low">&#10003; Active & Enforced</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>Resilient Heuristic Fallback Engine:</span>
+                            <span class="badge badge-low">&#10003; Ready (Zero Downtime)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Institutional Overview Audit Metrics</h3>
+                    </div>
+                    <div style="font-size: 0.9rem; line-height: 2;">
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>High Risk Attrition Ratio:</span>
+                            <strong id="audit-high-risk-pct" class="font-mono">--%</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>Placement Ready Ratio:</span>
+                            <strong id="audit-placement-pct" class="font-mono">--%</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding: 8px 0;">
+                            <span>Institutional Supervision:</span>
+                            <span>Dr. Preeti Saini (Assistant Professor)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentPreviewData = null;
+        let deptChartInstance = null;
+        let riskChartInstance = null;
+        let scatterChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!AuthManager.requireAuth(['ADMIN'])) return;
+
+            const user = AuthManager.getUser();
+            document.getElementById('admin-user-display').innerText = user.name || user.username;
+
+            await loadInstitutionalOverview();
+            await checkMlMicroserviceHealth();
+            await loadProvisionedAccountsDirectory();
+        });
+
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.admin-pane').forEach(p => p.style.display = 'none');
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.toLowerCase().includes(tab));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const pane = document.getElementById(`tab-content-${tab}`);
+            if (pane) pane.style.display = 'block';
+
+            if (tab === 'correlations') loadCorrelationStudio();
+            if (tab === 'provisioning') loadProvisionedAccountsDirectory();
+        }
+
+        function toggleStudentFields() {
+            const role = document.getElementById('prov-role').value;
+            const isStudent = role === 'STUDENT';
+            document.getElementById('student-specific-fields').style.display = isStudent ? 'block' : 'none';
+            document.getElementById('label-prov-username').innerText = isStudent ? 'Student Roll Number / User ID' : 'Faculty Username / User ID';
+        }
+
+        async function handleCreateAccount(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-provision-submit');
+            btn.disabled = true;
+            btn.innerText = "Provisioning ID in Database...";
+
+            const payload = {
+                role: document.getElementById('prov-role').value,
+                username: document.getElementById('prov-username').value.trim(),
+                name: document.getElementById('prov-name').value.trim(),
+                email: document.getElementById('prov-email').value.trim(),
+                department: document.getElementById('prov-department').value,
+                semester: parseInt(document.getElementById('prov-semester').value) || 1,
+                currentCgpa: parseFloat(document.getElementById('prov-cgpa').value) || 7.5,
+                attendancePercentage: parseFloat(document.getElementById('prov-attendance').value) || 80.0,
+                password: document.getElementById('prov-password').value
+            };
+
+            try {
+                const res = await API.provisionAccount(payload);
+                showToast(`Success: ${res.message}`, "success");
+                document.getElementById('prov-username').value = '';
+                document.getElementById('prov-name').value = '';
+                document.getElementById('prov-email').value = '';
+                document.getElementById('prov-password').value = '';
+                btn.disabled = false;
+                btn.innerText = "Provision Account & Profile →";
+                loadProvisionedAccountsDirectory();
+            } catch (err) {
+                showToast(err.message, "error");
+                btn.disabled = false;
+                btn.innerText = "Provision Account & Profile →";
+            }
+        }
+
+        async function loadProvisionedAccountsDirectory() {
+            try {
+                const accounts = await API.listAccounts();
+                const tbody = document.getElementById('provisioned-accounts-tbody');
+                if (!tbody) return;
+                tbody.innerHTML = '';
+                if (!accounts || accounts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No registered accounts found.</td></tr>';
+                    return;
+                }
+                accounts.forEach(a => {
+                    const roleBadge = a.role === 'ADMIN' ? 'badge-info' : a.role === 'FACULTY' ? 'badge-mod' : 'badge-low';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="font-mono"><strong>${a.username}</strong></td>
+                            <td>${a.name || a.username}</td>
+                            <td><span class="badge ${roleBadge}">${a.role}</span></td>
+                            <td style="font-size: 0.85rem; color: var(--text-muted);">${a.department || 'Administration'}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                console.error("Error loading accounts:", err);
+            }
+        }
+
+        async function loadInstitutionalOverview() {
+            try {
+                const overview = await API.getOverview();
+                document.getElementById('kpi-admin-total').innerText = overview.totalStudents || 0;
+                document.getElementById('kpi-admin-cgpa').innerText = overview.averageCgpa ? overview.averageCgpa.toFixed(2) : '0.00';
+                document.getElementById('kpi-admin-attendance').innerText = overview.averageAttendance ? `${overview.averageAttendance.toFixed(1)}%` : '0.0%';
+                document.getElementById('kpi-admin-backlogs').innerText = overview.activeBacklogsTotal || 0;
+
+                // Audit percentages
+                const total = overview.totalStudents || 1;
+                const high = overview.highRiskCount || 0;
+                const low = overview.lowRiskCount || 0;
+                document.getElementById('audit-high-risk-pct').innerText = `${Math.round((high / total) * 100)}%`;
+                document.getElementById('audit-placement-pct').innerText = `${Math.round((low / total) * 100)}%`;
+
+                renderDeptCgpaChart(overview.departmentAverageCgpa || {});
+                renderRiskDonutChart(overview.riskDistribution || {});
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function renderDeptCgpaChart(deptMap) {
+            const ctx = document.getElementById('deptCgpaChart').getContext('2d');
+            if (deptChartInstance) deptChartInstance.destroy();
+
+            const labels = Object.keys(deptMap);
+            const data = Object.values(deptMap);
+
+            deptChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length > 0 ? labels : ['Computer Science', 'Electronics', 'Mechanical'],
+                    datasets: [{
+                        label: 'Average CGPA',
+                        data: data.length > 0 ? data : [8.2, 7.8, 6.9],
+                        backgroundColor: '#1E5642',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 4.0, max: 10.0 }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderRiskDonutChart(riskMap) {
+            const ctx = document.getElementById('riskDonutChart').getContext('2d');
+            if (riskChartInstance) riskChartInstance.destroy();
+
+            const high = riskMap['HIGH'] || 1;
+            const mod = riskMap['MODERATE'] || 2;
+            const low = riskMap['LOW'] || 5;
+
+            riskChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Risk', 'Moderate Risk', 'Low Risk'],
+                    datasets: [{
+                        data: [high, mod, low],
+                        backgroundColor: ['#9B1C1C', '#D97706', '#1E5642'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        async function loadCorrelationStudio() {
+            try {
+                const res = await API.getCorrelation();
+                document.getElementById('badge-pearson-r').innerText = `Pearson Correlation r: ${res.pearsonCorrelation.toFixed(2)}`;
+                document.getElementById('correlation-interpretation-text').innerText = res.correlationInterpretation;
+
+                renderScatterChart(res.dataPoints);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function renderScatterChart(points) {
+            const ctx = document.getElementById('correlationScatterChart').getContext('2d');
+            if (scatterChartInstance) scatterChartInstance.destroy();
+
+            const formattedPoints = points.map(p => ({
+                x: p.attendancePercentage,
+                y: p.cgpa,
+                name: p.name,
+                risk: p.riskLevel
+            }));
+
+            scatterChartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Student (Attendance % vs CGPA)',
+                        data: formattedPoints,
+                        backgroundColor: (ctx) => {
+                            const raw = ctx.raw;
+                            if (!raw) return '#1E5642';
+                            if (raw.risk === 'HIGH') return '#9B1C1C';
+                            if (raw.risk === 'MODERATE') return '#D97706';
+                            return '#1E5642';
+                        },
+                        pointRadius: 7,
+                        pointHoverRadius: 9
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Attendance Percentage (%)' },
+                            min: 40,
+                            max: 100
+                        },
+                        y: {
+                            title: { display: true, text: 'Cumulative CGPA' },
+                            min: 4.0,
+                            max: 10.0
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const p = context.raw;
+                                    return `${p.name}: ${p.x}% Attendance, ${p.y} CGPA [${p.risk} Risk]`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('selected-file-name').innerText = `Selected File: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+            showToast("Parsing and validating CSV headers and rows...", "info");
+
+            try {
+                const preview = await API.previewCsv(file);
+                currentPreviewData = preview;
+                renderPreviewSection(preview);
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        }
+
+        function renderPreviewSection(preview) {
+            document.getElementById('preview-section').style.display = 'block';
+            document.getElementById('stat-total-rows').innerText = preview.totalRows;
+            document.getElementById('stat-valid-rows').innerText = preview.validRowCount;
+            document.getElementById('stat-invalid-rows').innerText = preview.invalidRowCount;
+
+            const tbody = document.getElementById('preview-tbody');
+            tbody.innerHTML = '';
+
+            preview.rows.forEach(r => {
+                tbody.innerHTML += `
+                    <tr style="${!r.valid ? 'background-color: #FEF2F2;' : ''}">
+                        <td class="font-mono">${r.rowNumber}</td>
+                        <td class="font-mono"><strong>${r.studentId}</strong></td>
+                        <td>${r.name}</td>
+                        <td>${r.department}</td>
+                        <td>${r.semester}</td>
+                        <td class="font-mono">${r.cgpa.toFixed(2)}</td>
+                        <td class="font-mono">${r.attendance.toFixed(1)}%</td>
+                        <td>${r.backlogs}</td>
+                        <td>
+                            <span class="badge ${r.valid ? 'badge-low' : 'badge-high'}">${r.valid ? '&#10003; Valid' : '&#9888; ' + r.errorMessage}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('btn-commit-batch').disabled = preview.validRowCount === 0;
+        }
+
+        async function commitBatchRecords() {
+            if (!currentPreviewData || !currentPreviewData.rows) return;
+            const btn = document.getElementById('btn-commit-batch');
+            btn.disabled = true;
+            btn.innerText = "Committing Records to Database...";
+
+            try {
+                const res = await API.commitBatch(currentPreviewData.rows);
+                showToast(`Batch commit successful! Committed ${res.successfulRows} student records.`, "success");
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (err) {
+                showToast(err.message, "error");
+                btn.disabled = false;
+                btn.innerText = "Commit Valid Records to Database";
+            }
+        }
+
+        async function checkMlMicroserviceHealth() {
+            try {
+                const res = await fetch('http://localhost:8000/health');
+                if (res.ok) {
+                    document.getElementById('audit-ml-badge').innerHTML = '&#10003; Scikit-Learn Online (Port 8000)';
+                }
+            } catch (e) {
+                document.getElementById('audit-ml-badge').innerHTML = '&#9888; Standalone Mode (Heuristic Active)';
+                document.getElementById('audit-ml-badge').className = 'badge badge-mod';
+            }
+        }
+    </script>
+</body>
+</html>

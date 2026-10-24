@@ -7,6 +7,7 @@ import com.pari.academicintelligence.entity.Student;
 import com.pari.academicintelligence.exception.DuplicateStudentException;
 import com.pari.academicintelligence.exception.StudentNotFoundException;
 import com.pari.academicintelligence.repository.StudentRepository;
+import com.pari.academicintelligence.security.StudentAccessValidator;
 import com.pari.academicintelligence.service.impl.StudentServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,9 @@ class StudentServiceTest {
 
     @Mock
     private StudentRepository studentRepository;
+
+    @Mock
+    private StudentAccessValidator studentAccessValidator;
 
     @InjectMocks
     private StudentServiceImpl studentService;
