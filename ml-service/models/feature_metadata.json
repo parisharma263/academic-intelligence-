@@ -1,0 +1,37 @@
+{
+  "feature_cols": [
+    "currentCgpa",
+    "attendancePercentage",
+    "backlogCount",
+    "semester",
+    "totalCredits",
+    "earnedCredits",
+    "averageSubjectMarks"
+  ],
+  "dropout_metrics": {
+    "accuracy": 0.929,
+    "roc_auc": 0.952
+  },
+  "placement_metrics": {
+    "accuracy": 0.871,
+    "roc_auc": 0.916
+  },
+  "dropout_importances": {
+    "currentCgpa": 0.2633,
+    "attendancePercentage": 0.258,
+    "backlogCount": 0.1503,
+    "semester": 0.0298,
+    "totalCredits": 0.0275,
+    "earnedCredits": 0.073,
+    "averageSubjectMarks": 0.1983
+  },
+  "placement_importances": {
+    "currentCgpa": 0.3832,
+    "attendancePercentage": 0.1338,
+    "backlogCount": 0.1337,
+    "semester": 0.0133,
+    "totalCredits": 0.0134,
+    "earnedCredits": 0.0323,
+    "averageSubjectMarks": 0.2901
+  }
+}

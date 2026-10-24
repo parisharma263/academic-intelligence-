@@ -8,12 +8,7 @@ import com.pari.academicintelligence.service.PredictionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -34,6 +29,12 @@ public class MLPredictionController {
     @GetMapping("/{studentId}")
     public ResponseEntity<MLPredictionResponse> generatePredictionForStudent(@PathVariable String studentId) {
         MLPredictionResponse response = predictionService.generatePrediction(studentId);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{studentId}/advisory")
+    public ResponseEntity<MLPredictionResponse> getPredictionWithFallback(@PathVariable String studentId) {
+        MLPredictionResponse response = predictionService.generatePredictionWithFallback(studentId);
         return ResponseEntity.ok(response);
     }
 

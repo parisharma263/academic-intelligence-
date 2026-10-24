@@ -32,7 +32,7 @@ public class Student {
     @Column(name = "current_cgpa")
     private Double currentCgpa;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id")
     private User user;
 }

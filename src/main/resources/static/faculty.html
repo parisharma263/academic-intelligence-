@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Mentoring Portal | Academic Observatory</title>
+    <link rel="stylesheet" href="/css/academic-observatory.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .filter-bar {
+            background: var(--surface-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+        }
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+        }
+        .filter-select {
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: #FFFFFF;
+            font-size: 0.88rem;
+        }
+        .drawer-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.4);
+            z-index: 1000;
+            display: none;
+            justify-content: flex-end;
+        }
+        .drawer-panel {
+            background: #FFFFFF;
+            width: 580px;
+            max-width: 90vw;
+            height: 100%;
+            overflow-y: auto;
+            padding: 32px;
+            box-shadow: var(--shadow-lg);
+            animation: slideDrawer 0.25s ease-out;
+        }
+        @keyframes slideDrawer {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Navigation -->
+    <nav class="site-nav">
+        <div class="app-container nav-inner">
+            <a href="/faculty.html" class="brand-wrapper">
+                <span class="brand-badge" style="background: var(--accent-teal);">FACULTY</span>
+                <div>
+                    <div class="brand-title">Faculty Mentoring & Early-Warning Portal</div>
+                    <div class="brand-sub">Chitkara University Institute of Engineering & Technology</div>
+                </div>
+            </a>
+            <div class="nav-user">
+                <span id="faculty-name-display" style="font-weight: 600; font-size: 0.9rem;">Dr. Preeti Saini</span>
+                <span class="user-badge">Supervisor / Mentor</span>
+                <button onclick="API.logout()" class="btn btn-secondary btn-sm">Sign Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sub Navigation -->
+    <div class="subnav-tabs">
+        <div class="app-container" style="display: flex; gap: 8px;">
+            <button class="tab-btn active" onclick="switchFacultyTab('queue')">Early-Warning Triage Queue</button>
+            <button class="tab-btn" onclick="switchFacultyTab('directory')">Complete Student Directory</button>
+            <button class="tab-btn" onclick="switchFacultyTab('export')">Cohort Counseling Export (CSV)</button>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="app-container" style="padding-bottom: 60px;">
+
+        <!-- ==================== TAB 1: EARLY-WARNING QUEUE ==================== -->
+        <section id="tab-content-queue" class="faculty-pane">
+            <!-- Triage Metrics Bar -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <span class="kpi-label">Monitored Cohort</span>
+                    <div class="kpi-value" id="count-total-students">--</div>
+                    <div class="kpi-delta">Active Student Profiles</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">High Risk Urgent Action</span>
+                    <div class="kpi-value" id="count-high-risk" style="color: #9B1C1C;">--</div>
+                    <div class="kpi-delta negative">Immediate Counseling Required</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Moderate Risk Watchlist</span>
+                    <div class="kpi-value" id="count-mod-risk" style="color: #975A16;">--</div>
+                    <div class="kpi-delta warning">Borderline Attendance / Backlog</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Detained Risk (&lt;75% Attendance)</span>
+                    <div class="kpi-value" id="count-low-att">--</div>
+                    <div class="kpi-delta negative">Exam Disqualification Alert</div>
+                </div>
+            </div>
+
+            <!-- Triage Filter Bar -->
+            <div class="filter-bar">
+                <div class="filter-item" style="flex: 1; min-width: 220px;">
+                    <input type="text" id="queue-search" class="form-control" placeholder="Search by student name or roll number..." oninput="applyFilters()">
+                </div>
+                <div class="filter-item">
+                    <label>Risk Tier:</label>
+                    <select id="filter-risk" class="filter-select" onchange="applyFilters()">
+                        <option value="ALL">All Risk Tiers</option>
+                        <option value="HIGH">High Risk Only</option>
+                        <option value="MODERATE">Moderate Risk Only</option>
+                        <option value="LOW">Low Risk Only</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>Max Attendance:</label>
+                    <select id="filter-attendance" class="filter-select" onchange="applyFilters()">
+                        <option value="">Any Attendance</option>
+                        <option value="75.0">&lt; 75% (Detention Risk)</option>
+                        <option value="65.0">&lt; 65% (Critical Deficiency)</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>Min Backlogs:</label>
+                    <select id="filter-backlogs" class="filter-select" onchange="applyFilters()">
+                        <option value="">Any Backlogs</option>
+                        <option value="1">1+ Backlogs</option>
+                        <option value="2">2+ Backlogs</option>
+                    </select>
+                </div>
+                <button onclick="resetFilters()" class="btn btn-secondary btn-sm">Reset</button>
+            </div>
+
+            <!-- Early-Warning Table -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Prioritized Mentoring & Counseling Triage Queue</h3>
+                        <p class="card-desc">Sorted by highest dropout probability margin first. Click 'Inspect & Counsel' to open student file.</p>
+                    </div>
+                    <button onclick="exportCurrentQueueCsv()" class="btn btn-secondary btn-sm">&#128196; Export Queue CSV</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Student Name</th>
+                                <th>Department</th>
+                                <th>CGPA</th>
+                                <th>Attendance %</th>
+                                <th>Backlogs</th>
+                                <th>Risk Tier</th>
+                                <th>Primary Diagnostic Signal</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="early-warning-tbody">
+                            <tr><td colspan="9" style="text-align: center;">Loading early warning queue...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: STUDENT DIRECTORY ==================== -->
+        <section id="tab-content-directory" class="faculty-pane" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Enrolled Students Roster</h3>
+                        <p class="card-desc">All registered academic records within assigned mentoring scope</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Semester</th>
+                                <th>CGPA</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="directory-tbody">
+                            <tr><td colspan="7" style="text-align: center;">Loading student directory...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: BATCH EXPORT ==================== -->
+        <section id="tab-content-export" class="faculty-pane" style="display: none;">
+            <div class="card" style="max-width: 680px; margin: 0 auto;">
+                <div class="card-header">
+                    <h3 class="card-title">Download Mentoring Counseling Dossiers</h3>
+                </div>
+                <p style="margin-bottom: 20px;">
+                    Generate structured CSV exports containing the current cohort's at-risk profiles, attendance deficits, backlog counts, and model recommendations for departmental meetings and parent-teacher counseling sessions.
+                </p>
+                <div style="background: var(--surface-elevated); padding: 18px; border-radius: var(--radius-sm); margin-bottom: 24px;">
+                    <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">Included Dataset Columns:</div>
+                    <code style="font-size: 0.8rem; color: var(--accent-emerald);">student_id, name, department, semester, cgpa, attendance, backlogs, dropout_risk, placement_prob, primary_factor</code>
+                </div>
+                <button onclick="exportCurrentQueueCsv()" class="btn btn-primary" style="padding: 12px 24px;">
+                    <span>&#128196;</span> Download At-Risk Cohort CSV Report
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Off-Canvas Inspection Drawer -->
+    <div id="drawer-overlay" class="drawer-overlay" onclick="closeDrawer(event)">
+        <div class="drawer-panel" onclick="event.stopPropagation()">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px; margin-bottom: 20px;">
+                <div>
+                    <h3 id="drawer-student-name" style="font-size: 1.4rem;">Student Profile</h3>
+                    <div id="drawer-student-roll" class="font-mono" style="font-size: 0.85rem; color: var(--text-muted);">Roll: --</div>
+                </div>
+                <button onclick="document.getElementById('drawer-overlay').style.display='none'" class="btn btn-secondary btn-sm">&times; Close</button>
+            </div>
+
+            <!-- Profile Summary Box -->
+            <div style="background: var(--surface-elevated); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 20px; font-size: 0.88rem;">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                    <div><strong>Department:</strong> <span id="drawer-dept">--</span></div>
+                    <div><strong>Semester:</strong> <span id="drawer-sem">--</span></div>
+                    <div><strong>CGPA:</strong> <span id="drawer-cgpa" style="font-weight: 700;">--</span></div>
+                    <div><strong>Attendance:</strong> <span id="drawer-att">--</span></div>
+                    <div><strong>Backlogs:</strong> <span id="drawer-bl">--</span></div>
+                    <div><strong>Risk Tier:</strong> <span id="drawer-risk" class="badge">--</span></div>
+                </div>
+            </div>
+
+            <!-- Predictive Diagnostic Insight -->
+            <div class="diagnostic-box high" id="drawer-diag-box" style="margin-bottom: 20px;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 6px;">Machine Learning Diagnostic Assessment</h4>
+                <div id="drawer-rec-text" style="font-size: 0.85rem; line-height: 1.5;">--</div>
+            </div>
+
+            <!-- Weak Subjects Section -->
+            <h4 style="margin-bottom: 10px; font-size: 0.95rem;">Struggling Subjects</h4>
+            <div id="drawer-weak-subjects" style="margin-bottom: 24px; font-size: 0.85rem;">
+                <p>Loading weak subject diagnostics...</p>
+            </div>
+
+            <!-- Counseling Notes Recorder -->
+            <h4 style="margin-bottom: 10px; font-size: 0.95rem;">Faculty Counseling Notes</h4>
+            <div class="form-group">
+                <textarea id="drawer-counseling-note" class="form-control" rows="4" placeholder="Record mentor meeting observations, student commitments, and scheduled remedial follow-ups..."></textarea>
+            </div>
+            <button onclick="saveCounselingNote()" class="btn btn-primary" style="width: 100%;">Save Counseling Record</button>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let fullQueue = [];
+        let activeStudentInDrawer = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!AuthManager.requireAuth(['FACULTY', 'ADMIN'])) return;
+
+            const user = AuthManager.getUser();
+            document.getElementById('faculty-name-display').innerText = user.name || user.username;
+
+            await loadEarlyWarningQueue();
+            await loadStudentDirectory();
+        });
+
+        function switchFacultyTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.faculty-pane').forEach(p => p.style.display = 'none');
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.innerText.toLowerCase().includes(tab));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const pane = document.getElementById(`tab-content-${tab}`);
+            if (pane) pane.style.display = 'block';
+        }
+
+        async function loadEarlyWarningQueue() {
+            try {
+                fullQueue = await API.getEarlyWarningQueue();
+                renderQueueTable(fullQueue);
+
+                // Update metrics
+                document.getElementById('count-total-students').innerText = fullQueue.length;
+                document.getElementById('count-high-risk').innerText = fullQueue.filter(s => s.riskLevel === 'HIGH').length;
+                document.getElementById('count-mod-risk').innerText = fullQueue.filter(s => s.riskLevel === 'MODERATE').length;
+                document.getElementById('count-low-att').innerText = fullQueue.filter(s => s.attendancePercentage < 75.0).length;
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function renderQueueTable(list) {
+            const tbody = document.getElementById('early-warning-tbody');
+            tbody.innerHTML = '';
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px;">No students match the selected filter criteria.</td></tr>';
+                return;
+            }
+
+            list.forEach(s => {
+                let badgeClass = 'badge-low';
+                if (s.riskLevel === 'HIGH') badgeClass = 'badge-high';
+                else if (s.riskLevel === 'MODERATE') badgeClass = 'badge-mod';
+
+                const attColor = s.attendancePercentage < 75.0 ? '#9B1C1C' : 'var(--accent-emerald)';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="font-mono"><strong>${s.studentId}</strong></td>
+                        <td><strong>${s.name}</strong></td>
+                        <td style="font-size: 0.85rem;">${s.department}</td>
+                        <td class="font-mono" style="font-weight: 700;">${s.currentCgpa.toFixed(2)}</td>
+                        <td class="font-mono" style="font-weight: 700; color: ${attColor};">${s.attendancePercentage.toFixed(1)}%</td>
+                        <td><span class="badge ${s.backlogCount > 0 ? 'badge-high' : 'badge-low'}">${s.backlogCount}</span></td>
+                        <td><span class="badge ${badgeClass}">${s.riskLevel}</span></td>
+                        <td style="font-size: 0.82rem; color: var(--text-muted); max-width: 280px;">${s.primaryRiskFactor}</td>
+                        <td>
+                            <button onclick="openDrawer('${s.studentId}')" class="btn btn-secondary btn-sm">Inspect & Counsel &rarr;</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('queue-search').value.toLowerCase().trim();
+            const risk = document.getElementById('filter-risk').value;
+            const maxAtt = document.getElementById('filter-attendance').value ? parseFloat(document.getElementById('filter-attendance').value) : null;
+            const minBl = document.getElementById('filter-backlogs').value ? parseInt(document.getElementById('filter-backlogs').value) : null;
+
+            const filtered = fullQueue.filter(s => {
+                const matchSearch = s.name.toLowerCase().includes(search) || s.studentId.toLowerCase().includes(search);
+                const matchRisk = risk === 'ALL' || s.riskLevel === risk;
+                const matchAtt = maxAtt === null || s.attendancePercentage < maxAtt;
+                const matchBl = minBl === null || s.backlogCount >= minBl;
+                return matchSearch && matchRisk && matchAtt && matchBl;
+            });
+
+            renderQueueTable(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('queue-search').value = '';
+            document.getElementById('filter-risk').value = 'ALL';
+            document.getElementById('filter-attendance').value = '';
+            document.getElementById('filter-backlogs').value = '';
+            renderQueueTable(fullQueue);
+        }
+
+        async function loadStudentDirectory() {
+            try {
+                const list = await API.getAllStudents();
+                const tbody = document.getElementById('directory-tbody');
+                tbody.innerHTML = '';
+                list.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="font-mono"><strong>${s.studentId}</strong></td>
+                            <td>${s.name}</td>
+                            <td>${s.email}</td>
+                            <td>${s.department}</td>
+                            <td>Sem ${s.semester}</td>
+                            <td class="font-mono" style="font-weight: 700;">${s.currentCgpa ? s.currentCgpa.toFixed(2) : 'N/A'}</td>
+                            <td>
+                                <button onclick="openDrawer('${s.studentId}')" class="btn btn-secondary btn-sm">View Profile</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function openDrawer(studentId) {
+            activeStudentInDrawer = studentId;
+            document.getElementById('drawer-overlay').style.display = 'flex';
+
+            try {
+                const student = await API.getStudent(studentId);
+                const pred = await API.getAdvisoryPrediction(studentId);
+                const attList = await API.getAttendance(studentId);
+                const backlogs = await API.getBacklogs(studentId);
+                const weakSubjects = await API.getWeakSubjects(studentId);
+
+                let avgAtt = 75.0;
+                if (attList.length > 0) {
+                    avgAtt = attList.reduce((acc, c) => acc + (c.attendancePercentage || 0), 0) / attList.length;
+                }
+
+                document.getElementById('drawer-student-name').innerText = student.name;
+                document.getElementById('drawer-student-roll').innerText = `Roll No: ${student.studentId} • Email: ${student.email}`;
+                document.getElementById('drawer-dept').innerText = student.department;
+                document.getElementById('drawer-sem').innerText = `Semester ${student.semester}`;
+                document.getElementById('drawer-cgpa').innerText = student.currentCgpa ? student.currentCgpa.toFixed(2) : 'N/A';
+                document.getElementById('drawer-att').innerText = `${avgAtt.toFixed(1)}%`;
+                document.getElementById('drawer-bl').innerText = `${backlogs.length} Active`;
+
+                const riskBadge = document.getElementById('drawer-risk');
+                riskBadge.innerText = `${pred.riskLevel} RISK`;
+                riskBadge.className = `badge ${pred.riskLevel === 'HIGH' ? 'badge-high' : pred.riskLevel === 'MODERATE' ? 'badge-mod' : 'badge-low'}`;
+
+                const diagBox = document.getElementById('drawer-diag-box');
+                diagBox.className = `diagnostic-box ${pred.riskLevel === 'HIGH' ? 'high' : pred.riskLevel === 'MODERATE' ? 'mod' : 'low'}`;
+                document.getElementById('drawer-rec-text').innerHTML = `
+                    <strong>Intervention Recommendation:</strong> ${pred.recommendation || 'Regular mentoring.'}
+                    <div style="font-size: 0.78rem; margin-top: 6px; color: var(--text-muted);">Dropout Risk Margin: ${(pred.dropoutRisk || 0).toFixed(2)} | Placement Readiness: ${Math.round((pred.placementProbability || 0) * 100)}%</div>
+                `;
+
+                // Weak subjects
+                const weakDiv = document.getElementById('drawer-weak-subjects');
+                weakDiv.innerHTML = '';
+                if (weakSubjects.length === 0) {
+                    weakDiv.innerHTML = '<p style="color: var(--accent-emerald);">&#10003; No critical subject weaknesses detected.</p>';
+                } else {
+                    weakSubjects.forEach(w => {
+                        weakDiv.innerHTML += `
+                            <div style="padding: 8px 12px; background: var(--surface-elevated); border-radius: var(--radius-sm); margin-bottom: 6px;">
+                                <strong>${w.subjectCode}: ${w.subjectName}</strong> — Marks: ${w.marks.toFixed(1)}% (${w.weaknessSeverity})
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">${w.recommendedAction}</div>
+                            </div>
+                        `;
+                    });
+                }
+
+                // Load saved notes from localStorage
+                const savedNotes = localStorage.getItem(`counseling_notes_${studentId}`) || '';
+                document.getElementById('drawer-counseling-note').value = savedNotes;
+
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function closeDrawer(e) {
+            document.getElementById('drawer-overlay').style.display = 'none';
+        }
+
+        function saveCounselingNote() {
+            if (!activeStudentInDrawer) return;
+            const text = document.getElementById('drawer-counseling-note').value;
+            localStorage.setItem(`counseling_notes_${activeStudentInDrawer}`, text);
+            showToast("Counseling record saved successfully!", "success");
+        }
+
+        function exportCurrentQueueCsv() {
+            if (fullQueue.length === 0) {
+                showToast("No records available to export", "error");
+                return;
+            }
+
+            let csv = "student_id,name,department,semester,cgpa,attendance,backlogs,dropout_risk,placement_probability,risk_tier,primary_factor\n";
+            fullQueue.forEach(s => {
+                csv += `"${s.studentId}","${s.name}","${s.department}",${s.semester},${s.currentCgpa},${s.attendancePercentage},${s.backlogCount},${s.dropoutRisk},${s.placementProbability},"${s.riskLevel}","${s.primaryRiskFactor.replace(/"/g, '""')}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chitkara_counseling_queue_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Cohort CSV report downloaded successfully!", "success");
+        }
+    </script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -17,6 +18,7 @@ public class StudentAccessValidator {
 
     private final StudentRepository studentRepository;
 
+    @Transactional(readOnly = true)
     public Student findStudentAndVerifyAccess(String identifier) {
         Student student = findStudentByIdentifier(identifier);
         verifyAccessToStudent(student);
@@ -57,8 +59,14 @@ public class StudentAccessValidator {
 
         String currentUsername = auth.getName();
 
-        if (targetStudent.getUser() != null && currentUsername.equalsIgnoreCase(targetStudent.getUser().getUsername())) {
-            return;
+        if (targetStudent.getUser() != null) {
+            try {
+                if (currentUsername.equalsIgnoreCase(targetStudent.getUser().getUsername())) {
+                    return;
+                }
+            } catch (Exception ignored) {
+                // Ignore lazy proxy issues if any
+            }
         }
         if (currentUsername.equalsIgnoreCase(targetStudent.getStudentId()) || currentUsername.equalsIgnoreCase(targetStudent.getEmail())) {
             return;

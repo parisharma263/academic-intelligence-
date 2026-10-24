@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,4 +18,6 @@ public class MLPredictionResponse {
     private Double placementProbability;
     private String riskLevel;
     private String recommendation;
+    private String modelType;
+    private List<String> contributingFactors;
 }
