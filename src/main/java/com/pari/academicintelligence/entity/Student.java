@@ -3,6 +3,8 @@ package com.pari.academicintelligence.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "students")
 @Getter
@@ -31,6 +33,12 @@ public class Student {
 
     @Column(name = "current_cgpa")
     private Double currentCgpa;
+
+    @Column(name = "counseling_note", length = 2000)
+    private String counselingNote;
+
+    @Column(name = "counseling_updated_at")
+    private LocalDateTime counselingUpdatedAt;
 
     @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id")

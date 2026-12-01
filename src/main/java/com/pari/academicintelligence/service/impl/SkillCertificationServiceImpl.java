@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -42,6 +43,7 @@ public class SkillCertificationServiceImpl implements SkillCertificationService 
         Student student = accessValidator.findStudentAndVerifyAccess(studentIdentifier);
         List<SkillCertification> records = skillCertificationRepository.findByStudentId(student.getId());
         return records.stream()
+                .sorted(Comparator.comparing(SkillCertification::getId, Comparator.nullsLast(Long::compareTo)))
                 .map(this::mapToResponse)
                 .toList();
     }

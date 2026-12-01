@@ -31,7 +31,17 @@ public class PredictionHistory {
     @Column(name = "risk_level")
     private String riskLevel;
 
+    @Column(length = 1000)
     private String recommendation;
+
+    @Column(name = "model_type")
+    private String modelType;
+
+    @Column(name = "feature_hash")
+    private String featureHash;
+
+    @Column(name = "contributing_factors", length = 2000)
+    private String contributingFactors;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

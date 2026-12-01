@@ -12,6 +12,10 @@ public interface PredictionService {
 
     MLPredictionResponse generatePredictionWithFallback(String studentId);
 
+    MLPredictionResponse recalculatePredictionWithFallback(String studentId);
+
+    MLPredictionResponse ensureSystemPrediction(String studentId, boolean forceRecalculate);
+
     MLPredictionResponse computeHeuristicPrediction(MLPredictionRequest request);
 
     List<PredictionHistoryResponse> getPredictionHistory(String studentId);

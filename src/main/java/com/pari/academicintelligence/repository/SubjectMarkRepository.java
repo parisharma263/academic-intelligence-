@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface SubjectMarkRepository extends JpaRepository<SubjectMark, Long> {
     List<SubjectMark> findByStudentId(Long studentId);
+    List<SubjectMark> findByStudentIdOrderByIdAsc(Long studentId);
     List<SubjectMark> findByStudentIdAndSemester(Long studentId, Integer semester);
 }

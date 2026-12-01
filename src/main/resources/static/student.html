@@ -582,8 +582,8 @@
             const ctx = document.getElementById('sgpaTrajectoryChart').getContext('2d');
             if (trajectoryChartInstance) trajectoryChartInstance.destroy();
 
-            const labels = records.length > 0 ? records.map(r => `Sem ${r.semester}`) : ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'];
-            const dataSgpa = records.length > 0 ? records.map(r => r.sgpa) : [8.2, 8.4, 8.7, 8.8, 8.65];
+            const labels = records.map(r => `Sem ${r.semester}`);
+            const dataSgpa = records.map(r => r.sgpa);
             const benchmark = labels.map(() => 8.0);
 
             trajectoryChartInstance = new Chart(ctx, {

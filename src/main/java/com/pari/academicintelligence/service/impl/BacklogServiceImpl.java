@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -43,6 +44,7 @@ public class BacklogServiceImpl implements BacklogService {
         Student student = accessValidator.findStudentAndVerifyAccess(studentIdentifier);
         List<Backlog> backlogs = backlogRepository.findByStudentId(student.getId());
         return backlogs.stream()
+                .sorted(Comparator.comparing(Backlog::getId, Comparator.nullsLast(Long::compareTo)))
                 .map(this::mapToResponse)
                 .toList();
     }

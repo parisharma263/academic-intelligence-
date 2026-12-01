@@ -1,5 +1,6 @@
 {
-  "feature_cols": [
+  "model_version": "2.0.0-calibrated-ensemble",
+  "raw_feature_cols": [
     "currentCgpa",
     "attendancePercentage",
     "backlogCount",
@@ -8,30 +9,53 @@
     "earnedCredits",
     "averageSubjectMarks"
   ],
+  "feature_cols": [
+    "currentCgpa",
+    "attendancePercentage",
+    "backlogCount",
+    "semester",
+    "totalCredits",
+    "earnedCredits",
+    "averageSubjectMarks",
+    "creditCompletionRatio",
+    "attendanceDeficit",
+    "cgpaShortfall",
+    "compositeRiskSignal"
+  ],
   "dropout_metrics": {
-    "accuracy": 0.929,
-    "roc_auc": 0.952
+    "accuracy": 0.878,
+    "roc_auc": 0.949,
+    "brier_score": 0.0892
   },
   "placement_metrics": {
-    "accuracy": 0.871,
-    "roc_auc": 0.916
+    "accuracy": 0.836,
+    "roc_auc": 0.911,
+    "brier_score": 0.1201
   },
   "dropout_importances": {
-    "currentCgpa": 0.2633,
-    "attendancePercentage": 0.258,
-    "backlogCount": 0.1503,
-    "semester": 0.0298,
-    "totalCredits": 0.0275,
-    "earnedCredits": 0.073,
-    "averageSubjectMarks": 0.1983
+    "currentCgpa": 0.049,
+    "attendancePercentage": 0.0867,
+    "backlogCount": 0.1639,
+    "semester": 0.0053,
+    "totalCredits": 0.0053,
+    "earnedCredits": 0.0084,
+    "averageSubjectMarks": 0.0843,
+    "creditCompletionRatio": 0.091,
+    "attendanceDeficit": 0.062,
+    "cgpaShortfall": 0.0263,
+    "compositeRiskSignal": 0.4179
   },
   "placement_importances": {
-    "currentCgpa": 0.3832,
-    "attendancePercentage": 0.1338,
-    "backlogCount": 0.1337,
-    "semester": 0.0133,
-    "totalCredits": 0.0134,
-    "earnedCredits": 0.0323,
-    "averageSubjectMarks": 0.2901
+    "currentCgpa": 0.1814,
+    "attendancePercentage": 0.0497,
+    "backlogCount": 0.0484,
+    "semester": 0.009,
+    "totalCredits": 0.0086,
+    "earnedCredits": 0.0126,
+    "averageSubjectMarks": 0.2857,
+    "creditCompletionRatio": 0.0495,
+    "attendanceDeficit": 0.0201,
+    "cgpaShortfall": 0.1067,
+    "compositeRiskSignal": 0.2285
   }
 }

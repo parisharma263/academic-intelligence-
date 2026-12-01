@@ -479,16 +479,16 @@
             const ctx = document.getElementById('deptCgpaChart').getContext('2d');
             if (deptChartInstance) deptChartInstance.destroy();
 
-            const labels = Object.keys(deptMap);
-            const data = Object.values(deptMap);
+            const labels = Object.keys(deptMap || {});
+            const data = Object.values(deptMap || {});
 
             deptChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: labels.length > 0 ? labels : ['Computer Science', 'Electronics', 'Mechanical'],
+                    labels: labels,
                     datasets: [{
                         label: 'Average CGPA',
-                        data: data.length > 0 ? data : [8.2, 7.8, 6.9],
+                        data: data,
                         backgroundColor: '#1E5642',
                         borderRadius: 4
                     }]
@@ -508,9 +508,9 @@
             const ctx = document.getElementById('riskDonutChart').getContext('2d');
             if (riskChartInstance) riskChartInstance.destroy();
 
-            const high = riskMap['HIGH'] || 1;
-            const mod = riskMap['MODERATE'] || 2;
-            const low = riskMap['LOW'] || 5;
+            const high = riskMap['HIGH'] ?? 0;
+            const mod = riskMap['MODERATE'] ?? 0;
+            const low = riskMap['LOW'] ?? 0;
 
             riskChartInstance = new Chart(ctx, {
                 type: 'doughnut',

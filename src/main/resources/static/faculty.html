@@ -449,9 +449,8 @@
                     });
                 }
 
-                // Load saved notes from localStorage
-                const savedNotes = localStorage.getItem(`counseling_notes_${studentId}`) || '';
-                document.getElementById('drawer-counseling-note').value = savedNotes;
+                // Load saved counseling notes from database (fallback to empty)
+                document.getElementById('drawer-counseling-note').value = student.counselingNote || '';
 
             } catch (err) {
                 showToast(err.message, 'error');
@@ -462,11 +461,15 @@
             document.getElementById('drawer-overlay').style.display = 'none';
         }
 
-        function saveCounselingNote() {
+        async function saveCounselingNote() {
             if (!activeStudentInDrawer) return;
             const text = document.getElementById('drawer-counseling-note').value;
-            localStorage.setItem(`counseling_notes_${activeStudentInDrawer}`, text);
-            showToast("Counseling record saved successfully!", "success");
+            try {
+                await API.saveCounselingNote(activeStudentInDrawer, text);
+                showToast("Counseling record persisted to database!", "success");
+            } catch (err) {
+                showToast(err.message || "Failed to save counseling note", "error");
+            }
         }
 
         function exportCurrentQueueCsv() {

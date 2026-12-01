@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     List<Attendance> findByStudentId(Long studentId);
+    List<Attendance> findByStudentIdOrderByIdAsc(Long studentId);
     List<Attendance> findByStudentIdAndSemester(Long studentId, Integer semester);
 }

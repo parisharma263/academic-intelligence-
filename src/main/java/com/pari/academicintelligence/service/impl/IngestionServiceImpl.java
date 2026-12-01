@@ -9,6 +9,7 @@ import com.pari.academicintelligence.exception.InvalidCsvException;
 import com.pari.academicintelligence.repository.*;
 import com.pari.academicintelligence.security.StudentAccessValidator;
 import com.pari.academicintelligence.service.IngestionService;
+import com.pari.academicintelligence.service.PredictionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Slf4j
@@ -32,9 +32,10 @@ public class IngestionServiceImpl implements IngestionService {
     private final AcademicRecordRepository academicRecordRepository;
     private final AttendanceRepository attendanceRepository;
     private final BacklogRepository backlogRepository;
-    private final PredictionHistoryRepository predictionHistoryRepository;
+    private final SubjectMarkRepository subjectMarkRepository;
     private final StudentAccessValidator accessValidator;
     private final PasswordEncoder passwordEncoder;
+    private final PredictionService predictionService;
 
     @Override
     public String getCsvTemplate() {
@@ -259,7 +260,18 @@ public class IngestionServiceImpl implements IngestionService {
                         .build();
                 academicRecordRepository.save(record);
 
-                // 4. Create Attendance
+                // 4. Create Subject Mark baseline (required for MLFeatureBuilderService)
+                double cgpaVal = row.getCgpa() != null ? row.getCgpa() : 7.0;
+                subjectMarkRepository.save(SubjectMark.builder()
+                        .student(savedStudent)
+                        .subjectCode("SEM" + row.getSemester() + "-CORE")
+                        .subjectName("Core Semester Course")
+                        .semester(row.getSemester())
+                        .marks(Math.min(100.0, Math.max(35.0, cgpaVal * 9.5)))
+                        .grade(cgpaVal >= 8.5 ? "A+" : cgpaVal >= 7.0 ? "A" : cgpaVal >= 6.0 ? "B" : "C")
+                        .build());
+
+                // 5. Create Attendance
                 attendanceRepository.save(Attendance.builder()
                         .student(savedStudent)
                         .subjectCode("SEM" + row.getSemester() + "-CORE")
@@ -268,7 +280,7 @@ public class IngestionServiceImpl implements IngestionService {
                         .attendancePercentage(row.getAttendance())
                         .build());
 
-                // 5. Backlogs if specified
+                // 6. Backlogs if specified
                 if (row.getBacklogs() != null && row.getBacklogs() > 0) {
                     for (int i = 1; i <= row.getBacklogs(); i++) {
                         backlogRepository.save(Backlog.builder()
@@ -281,28 +293,8 @@ public class IngestionServiceImpl implements IngestionService {
                     }
                 }
 
-                // 6. Generate initial prediction record
-                double risk = 0.10;
-                double placement = 0.85;
-                String riskLevel = "LOW";
-                if (row.getCgpa() < 6.5 || row.getAttendance() < 70.0 || (row.getBacklogs() != null && row.getBacklogs() >= 2)) {
-                    risk = 0.76;
-                    placement = 0.32;
-                    riskLevel = "HIGH";
-                } else if (row.getCgpa() < 7.5 || row.getAttendance() < 75.0 || (row.getBacklogs() != null && row.getBacklogs() >= 1)) {
-                    risk = 0.44;
-                    placement = 0.62;
-                    riskLevel = "MODERATE";
-                }
-
-                predictionHistoryRepository.save(PredictionHistory.builder()
-                        .student(savedStudent)
-                        .dropoutRisk(risk)
-                        .placementProbability(placement)
-                        .riskLevel(riskLevel)
-                        .recommendation("Batch ingested record. Automated initial diagnostic score computed.")
-                        .createdAt(LocalDateTime.now())
-                        .build());
+                // 7. Compute and persist ML prediction snapshot tied to featureHash
+                predictionService.ensureSystemPrediction(savedStudent.getStudentId(), true);
 
                 success++;
             } catch (Exception e) {

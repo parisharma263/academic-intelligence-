@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -43,6 +44,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         Student student = accessValidator.findStudentAndVerifyAccess(studentIdentifier);
         List<Attendance> records = attendanceRepository.findByStudentId(student.getId());
         return records.stream()
+                .sorted(Comparator.comparing(Attendance::getId, Comparator.nullsLast(Long::compareTo)))
                 .map(this::mapToResponse)
                 .toList();
     }

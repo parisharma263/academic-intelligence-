@@ -176,6 +176,17 @@ const API = {
     async getAdvisoryPrediction(studentId) {
         return await apiRequest(`/api/predictions/${studentId}/advisory`);
     },
+    async recalculatePrediction(studentId) {
+        return await apiRequest(`/api/predictions/${studentId}/recalculate`, {
+            method: 'POST'
+        });
+    },
+    async saveCounselingNote(studentId, counselingNote) {
+        return await apiRequest(`/api/students/${studentId}/counseling-note`, {
+            method: 'PUT',
+            body: JSON.stringify({ counselingNote })
+        });
+    },
     async getPredictionHistory(studentId) {
         return await apiRequest(`/api/predictions/${studentId}/history`);
     },

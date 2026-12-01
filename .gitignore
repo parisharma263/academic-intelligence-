@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local Embedded H2 Database Files ###
+data/
+ml-service/__pycache__/

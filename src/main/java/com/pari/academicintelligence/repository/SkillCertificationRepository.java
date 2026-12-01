@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface SkillCertificationRepository extends JpaRepository<SkillCertification, Long> {
     List<SkillCertification> findByStudentId(Long studentId);
+    List<SkillCertification> findByStudentIdOrderByIdAsc(Long studentId);
 }

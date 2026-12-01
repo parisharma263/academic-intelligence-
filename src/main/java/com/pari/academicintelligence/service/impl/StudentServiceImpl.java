@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -76,6 +78,7 @@ public class StudentServiceImpl implements StudentService {
     public List<StudentResponse> getAllStudents() {
         return studentRepository.findAll()
                 .stream()
+                .sorted(Comparator.comparing(Student::getId, Comparator.nullsLast(Long::compareTo)))
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -106,6 +109,22 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
+    public StudentResponse saveCounselingNote(String identifier, String counselingNote) {
+        if (studentAccessValidator != null) {
+            studentAccessValidator.verifyFacultyOrAdmin();
+        }
+        Student student = studentAccessValidator != null
+                ? studentAccessValidator.findStudentByIdentifier(identifier)
+                : studentRepository.findByStudentId(identifier)
+                        .orElseThrow(() -> new StudentNotFoundException("Student not found with identifier: " + identifier));
+
+        student.setCounselingNote(counselingNote != null ? counselingNote.trim() : "");
+        student.setCounselingUpdatedAt(LocalDateTime.now());
+        Student saved = studentRepository.save(student);
+        return mapToResponse(saved);
+    }
+
+    @Override
     public void deleteStudent(Long id) {
         if (!studentRepository.existsById(id)) {
             throw new StudentNotFoundException("Student not found with ID: " + id);
@@ -122,6 +141,8 @@ public class StudentServiceImpl implements StudentService {
                 .department(student.getDepartment())
                 .semester(student.getSemester())
                 .currentCgpa(student.getCurrentCgpa())
+                .counselingNote(student.getCounselingNote())
+                .counselingUpdatedAt(student.getCounselingUpdatedAt())
                 .build();
     }
 }

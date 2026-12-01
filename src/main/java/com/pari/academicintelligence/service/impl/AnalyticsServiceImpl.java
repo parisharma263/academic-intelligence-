@@ -3,18 +3,20 @@ package com.pari.academicintelligence.service.impl;
 import com.pari.academicintelligence.dto.AnalyticsOverviewResponse;
 import com.pari.academicintelligence.dto.CorrelationResponse;
 import com.pari.academicintelligence.dto.EarlyWarningStudentResponse;
+import com.pari.academicintelligence.dto.MLPredictionRequest;
+import com.pari.academicintelligence.dto.MLPredictionResponse;
 import com.pari.academicintelligence.dto.WeakSubjectResponse;
 import com.pari.academicintelligence.entity.*;
 import com.pari.academicintelligence.repository.*;
 import com.pari.academicintelligence.security.StudentAccessValidator;
 import com.pari.academicintelligence.service.AnalyticsService;
+import com.pari.academicintelligence.service.PredictionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -25,15 +27,17 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final SubjectMarkRepository subjectMarkRepository;
     private final AttendanceRepository attendanceRepository;
     private final BacklogRepository backlogRepository;
+    private final AcademicRecordRepository academicRecordRepository;
     private final PredictionHistoryRepository predictionHistoryRepository;
     private final StudentAccessValidator studentAccessValidator;
+    private final PredictionService predictionService;
 
     @Override
     @Transactional(readOnly = true)
     public List<WeakSubjectResponse> getWeakSubjects(String studentIdentifier) {
         Student student = studentAccessValidator.findStudentAndVerifyAccess(studentIdentifier);
-        List<SubjectMark> marks = subjectMarkRepository.findByStudentId(student.getId());
-        List<Attendance> attendances = attendanceRepository.findByStudentId(student.getId());
+        List<SubjectMark> marks = subjectMarkRepository.findByStudentIdOrderByIdAsc(student.getId());
+        List<Attendance> attendances = attendanceRepository.findByStudentIdOrderByIdAsc(student.getId());
 
         Map<String, Double> attendanceMap = new HashMap<>();
         for (Attendance att : attendances) {
@@ -51,7 +55,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                     null
             );
 
-            // Flag as weak if marks < 60% or grade is D/E/F, or attendance < 75%
             boolean isScoreLow = score < 60.0 || grade.equals("F") || grade.equals("E") || grade.equals("D");
             boolean isAttendanceLow = attPct != null && attPct < 75.0;
 
@@ -87,44 +90,31 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             }
         }
 
-        weakSubjects.sort(Comparator.comparing(WeakSubjectResponse::getMarks));
+        weakSubjects.sort(Comparator.comparing(WeakSubjectResponse::getMarks)
+                .thenComparing(WeakSubjectResponse::getSubjectCode, Comparator.nullsLast(String::compareTo)));
         return weakSubjects;
     }
 
     @Override
     @Transactional(readOnly = true)
     public CorrelationResponse getAttendancePerformanceCorrelation() {
-        List<Student> students = studentRepository.findAll();
+        List<Student> students = studentRepository.findAllByOrderByIdAsc();
         List<CorrelationResponse.DataPoint> dataPoints = new ArrayList<>();
 
-        List<Double> xList = new ArrayList<>(); // Attendance
-        List<Double> yList = new ArrayList<>(); // CGPA
+        List<Double> xList = new ArrayList<>();
+        List<Double> yList = new ArrayList<>();
 
         for (Student student : students) {
-            List<Attendance> attendances = attendanceRepository.findByStudentId(student.getId());
-            double avgAtt = attendances.stream()
-                    .mapToDouble(a -> a.getAttendancePercentage() != null ? a.getAttendancePercentage() : 0.0)
-                    .average()
-                    .orElse(75.0);
-
+            double avgAtt = computeAverageAttendance(student.getId());
             double cgpa = student.getCurrentCgpa() != null ? student.getCurrentCgpa() : 0.0;
-
-            String riskLevel = "LOW";
-            List<PredictionHistory> hist = predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(student.getId());
-            if (!hist.isEmpty() && hist.get(0).getRiskLevel() != null) {
-                riskLevel = hist.get(0).getRiskLevel();
-            } else if (cgpa < 6.5 || avgAtt < 70.0) {
-                riskLevel = "HIGH";
-            } else if (cgpa < 7.5 || avgAtt < 75.0) {
-                riskLevel = "MODERATE";
-            }
+            PredictionSummary summary = resolvePredictionSummary(student, avgAtt, cgpa);
 
             dataPoints.add(CorrelationResponse.DataPoint.builder()
                     .studentId(student.getStudentId())
                     .name(student.getName())
                     .attendancePercentage(Math.round(avgAtt * 10.0) / 10.0)
                     .cgpa(Math.round(cgpa * 100.0) / 100.0)
-                    .riskLevel(riskLevel)
+                    .riskLevel(summary.riskLevel)
                     .department(student.getDepartment())
                     .build());
 
@@ -153,47 +143,19 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     @Override
     @Transactional(readOnly = true)
     public List<EarlyWarningStudentResponse> getEarlyWarningQueue(String filterRisk, Double maxAttendance, Integer minBacklogs) {
-        List<Student> students = studentRepository.findAll();
+        List<Student> students = studentRepository.findAllByOrderByIdAsc();
         List<EarlyWarningStudentResponse> queue = new ArrayList<>();
 
         for (Student student : students) {
-            List<Attendance> attendances = attendanceRepository.findByStudentId(student.getId());
-            double avgAtt = attendances.stream()
-                    .mapToDouble(a -> a.getAttendancePercentage() != null ? a.getAttendancePercentage() : 0.0)
-                    .average()
-                    .orElse(75.0);
-
-            List<Backlog> backlogs = backlogRepository.findByStudentId(student.getId());
+            double avgAtt = computeAverageAttendance(student.getId());
+            List<Backlog> backlogs = backlogRepository.findByStudentIdOrderByIdAsc(student.getId());
             int backlogCount = backlogs.size();
-
             double cgpa = student.getCurrentCgpa() != null ? student.getCurrentCgpa() : 0.0;
 
-            double dropoutRisk = 0.15;
-            double placementProb = 0.75;
-            String riskLevel = "LOW";
+            PredictionSummary summary = resolvePredictionSummary(student, avgAtt, cgpa, backlogCount);
 
-            List<PredictionHistory> hist = predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(student.getId());
-            if (!hist.isEmpty()) {
-                PredictionHistory latest = hist.get(0);
-                dropoutRisk = latest.getDropoutRisk() != null ? latest.getDropoutRisk() : dropoutRisk;
-                placementProb = latest.getPlacementProbability() != null ? latest.getPlacementProbability() : placementProb;
-                riskLevel = latest.getRiskLevel() != null ? latest.getRiskLevel() : riskLevel;
-            } else {
-                // Heuristic estimation
-                if (cgpa < 6.5 || avgAtt < 70.0 || backlogCount >= 2) {
-                    riskLevel = "HIGH";
-                    dropoutRisk = 0.75;
-                    placementProb = 0.30;
-                } else if (cgpa < 7.5 || avgAtt < 75.0 || backlogCount == 1) {
-                    riskLevel = "MODERATE";
-                    dropoutRisk = 0.45;
-                    placementProb = 0.60;
-                }
-            }
-
-            // Filtering
             if (filterRisk != null && !filterRisk.isBlank() && !filterRisk.equalsIgnoreCase("ALL")) {
-                if (!riskLevel.equalsIgnoreCase(filterRisk)) {
+                if (!summary.riskLevel.equalsIgnoreCase(filterRisk)) {
                     continue;
                 }
             }
@@ -236,23 +198,23 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                     .currentCgpa(Math.round(cgpa * 100.0) / 100.0)
                     .attendancePercentage(Math.round(avgAtt * 10.0) / 10.0)
                     .backlogCount(backlogCount)
-                    .dropoutRisk(Math.round(dropoutRisk * 100.0) / 100.0)
-                    .placementProbability(Math.round(placementProb * 100.0) / 100.0)
-                    .riskLevel(riskLevel)
+                    .dropoutRisk(Math.round(summary.dropoutRisk * 100.0) / 100.0)
+                    .placementProbability(Math.round(summary.placementProb * 100.0) / 100.0)
+                    .riskLevel(summary.riskLevel)
                     .primaryRiskFactor(primaryFactor)
                     .recommendedIntervention(intervention)
                     .build());
         }
 
-        // Sort queue by highest dropout risk first
-        queue.sort(Comparator.comparing(EarlyWarningStudentResponse::getDropoutRisk).reversed());
+        queue.sort(Comparator.comparing(EarlyWarningStudentResponse::getDropoutRisk).reversed()
+                .thenComparing(EarlyWarningStudentResponse::getStudentId));
         return queue;
     }
 
     @Override
     @Transactional(readOnly = true)
     public AnalyticsOverviewResponse getInstitutionalOverview() {
-        List<Student> students = studentRepository.findAll();
+        List<Student> students = studentRepository.findAllByOrderByIdAsc();
         if (students.isEmpty()) {
             return AnalyticsOverviewResponse.builder()
                     .totalStudents(0L)
@@ -275,33 +237,20 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long lowRisk = 0;
         long totalBacklogs = 0;
 
-        Map<String, List<Double>> deptCgpaMap = new HashMap<>();
-        Map<String, Long> deptCounts = new HashMap<>();
+        Map<String, List<Double>> deptCgpaMap = new TreeMap<>();
+        Map<String, Long> deptCounts = new TreeMap<>();
 
         for (Student student : students) {
             double cgpa = student.getCurrentCgpa() != null ? student.getCurrentCgpa() : 0.0;
             totalCgpa += cgpa;
 
-            List<Attendance> atts = attendanceRepository.findByStudentId(student.getId());
-            double avgAtt = atts.stream()
-                    .mapToDouble(a -> a.getAttendancePercentage() != null ? a.getAttendancePercentage() : 0.0)
-                    .average()
-                    .orElse(75.0);
+            double avgAtt = computeAverageAttendance(student.getId());
             totalAtt += avgAtt;
 
-            int backlogs = backlogRepository.findByStudentId(student.getId()).size();
+            int backlogs = backlogRepository.findByStudentIdOrderByIdAsc(student.getId()).size();
             totalBacklogs += backlogs;
 
-            List<PredictionHistory> hist = predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(student.getId());
-            String risk = "LOW";
-            if (!hist.isEmpty() && hist.get(0).getRiskLevel() != null) {
-                risk = hist.get(0).getRiskLevel().toUpperCase();
-            } else if (cgpa < 6.5 || avgAtt < 70.0) {
-                risk = "HIGH";
-            } else if (cgpa < 7.5 || avgAtt < 75.0) {
-                risk = "MODERATE";
-            }
-
+            String risk = resolvePredictionSummary(student, avgAtt, cgpa, backlogs).riskLevel;
             if (risk.equals("HIGH")) highRisk++;
             else if (risk.equals("MODERATE")) modRisk++;
             else lowRisk++;
@@ -311,13 +260,13 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             deptCounts.put(dept, deptCounts.getOrDefault(dept, 0L) + 1L);
         }
 
-        Map<String, Double> deptAvgCgpa = new HashMap<>();
+        Map<String, Double> deptAvgCgpa = new LinkedHashMap<>();
         for (Map.Entry<String, List<Double>> entry : deptCgpaMap.entrySet()) {
             double avg = entry.getValue().stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
             deptAvgCgpa.put(entry.getKey(), Math.round(avg * 100.0) / 100.0);
         }
 
-        Map<String, Long> riskDist = new HashMap<>();
+        Map<String, Long> riskDist = new LinkedHashMap<>();
         riskDist.put("HIGH", highRisk);
         riskDist.put("MODERATE", modRisk);
         riskDist.put("LOW", lowRisk);
@@ -334,6 +283,76 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .departmentStudentCounts(deptCounts)
                 .riskDistribution(riskDist)
                 .build();
+    }
+
+    private double computeAverageAttendance(Long studentPk) {
+        List<Attendance> attendances = attendanceRepository.findByStudentIdOrderByIdAsc(studentPk);
+        return attendances.stream()
+                .mapToDouble(a -> a.getAttendancePercentage() != null ? a.getAttendancePercentage() : 0.0)
+                .average()
+                .orElse(75.0);
+    }
+
+    private PredictionSummary resolvePredictionSummary(Student student, double avgAtt, double cgpa) {
+        int backlogCount = backlogRepository.findByStudentIdOrderByIdAsc(student.getId()).size();
+        return resolvePredictionSummary(student, avgAtt, cgpa, backlogCount);
+    }
+
+    private PredictionSummary resolvePredictionSummary(Student student, double avgAtt, double cgpa, int backlogCount) {
+        List<PredictionHistory> hist = predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(student.getId());
+        if (hist != null && !hist.isEmpty()) {
+            PredictionHistory latest = hist.get(0);
+            double dr = latest.getDropoutRisk() != null ? latest.getDropoutRisk() : 0.15;
+            double pp = latest.getPlacementProbability() != null ? latest.getPlacementProbability() : 0.75;
+            String rl = normalizeRiskTier(latest.getRiskLevel(), dr);
+            return new PredictionSummary(dr, pp, rl);
+        }
+
+        int semester = student.getSemester() != null ? student.getSemester() : 1;
+        List<AcademicRecord> records = academicRecordRepository.findByStudentIdOrderBySemesterAsc(student.getId());
+        int totalCredits = semester * 22;
+        int earnedCredits = Math.max(0, totalCredits - (backlogCount * 4));
+        if (!records.isEmpty()) {
+            AcademicRecord latestRec = records.get(records.size() - 1);
+            if (latestRec.getTotalCredits() != null) totalCredits = latestRec.getTotalCredits();
+            if (latestRec.getEarnedCredits() != null) earnedCredits = latestRec.getEarnedCredits();
+        }
+        double avgMarks = subjectMarkRepository.findByStudentIdOrderByIdAsc(student.getId()).stream()
+                .map(SubjectMark::getMarks)
+                .filter(Objects::nonNull)
+                .mapToDouble(Double::doubleValue)
+                .average()
+                .orElse(cgpa * 9.5);
+
+        MLPredictionResponse computed = predictionService.computeHeuristicPrediction(
+                MLPredictionRequest.builder()
+                        .studentId(student.getStudentId())
+                        .currentCgpa(cgpa)
+                        .attendancePercentage(avgAtt)
+                        .backlogCount(backlogCount)
+                        .semester(semester)
+                        .totalCredits(totalCredits)
+                        .earnedCredits(earnedCredits)
+                        .averageSubjectMarks(avgMarks)
+                        .build()
+        );
+        return new PredictionSummary(
+                computed.getDropoutRisk(),
+                computed.getPlacementProbability(),
+                normalizeRiskTier(computed.getRiskLevel(), computed.getDropoutRisk())
+        );
+    }
+
+    private String normalizeRiskTier(String riskLevel, double dropoutRisk) {
+        if (riskLevel != null) {
+            String upper = riskLevel.trim().toUpperCase();
+            if (upper.equals("CRITICAL") || upper.equals("HIGH")) return "HIGH";
+            if (upper.equals("MEDIUM") || upper.equals("MODERATE")) return "MODERATE";
+            if (upper.equals("LOW")) return "LOW";
+        }
+        if (dropoutRisk > 0.65) return "HIGH";
+        if (dropoutRisk > 0.35) return "MODERATE";
+        return "LOW";
     }
 
     private double calculatePearson(List<Double> x, List<Double> y) {
@@ -362,4 +381,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         return numerator / Math.sqrt(denomX * denomY);
     }
+
+    private record PredictionSummary(double dropoutRisk, double placementProb, String riskLevel) {}
 }

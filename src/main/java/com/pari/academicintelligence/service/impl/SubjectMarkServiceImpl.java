@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -44,6 +45,7 @@ public class SubjectMarkServiceImpl implements SubjectMarkService {
         Student student = accessValidator.findStudentAndVerifyAccess(studentIdentifier);
         List<SubjectMark> marks = subjectMarkRepository.findByStudentId(student.getId());
         return marks.stream()
+                .sorted(Comparator.comparing(SubjectMark::getId, Comparator.nullsLast(Long::compareTo)))
                 .map(this::mapToResponse)
                 .toList();
     }

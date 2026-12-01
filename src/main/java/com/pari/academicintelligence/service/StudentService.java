@@ -12,5 +12,6 @@ public interface StudentService {
     StudentResponse getStudentByIdentifier(String identifier);
     List<StudentResponse> getAllStudents();
     StudentResponse updateStudent(Long id, StudentUpdateRequest request);
+    StudentResponse saveCounselingNote(String identifier, String counselingNote);
     void deleteStudent(Long id);
 }

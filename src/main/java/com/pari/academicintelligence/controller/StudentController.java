@@ -8,9 +8,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/students")
@@ -47,6 +49,16 @@ public class StudentController {
             @PathVariable Long id,
             @Valid @RequestBody StudentUpdateRequest request) {
         StudentResponse response = studentService.updateStudent(id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{identifier}/counseling-note")
+    @PreAuthorize("hasAnyRole('FACULTY', 'ADMIN')")
+    public ResponseEntity<StudentResponse> saveCounselingNote(
+            @PathVariable String identifier,
+            @RequestBody Map<String, String> payload) {
+        String note = payload != null ? payload.getOrDefault("counselingNote", "") : "";
+        StudentResponse response = studentService.saveCounselingNote(identifier, note);
         return ResponseEntity.ok(response);
     }
 

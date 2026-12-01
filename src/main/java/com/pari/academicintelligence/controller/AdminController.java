@@ -5,6 +5,7 @@ import com.pari.academicintelligence.entity.*;
 import com.pari.academicintelligence.exception.DuplicateStudentException;
 import com.pari.academicintelligence.exception.UserAlreadyExistsException;
 import com.pari.academicintelligence.repository.*;
+import com.pari.academicintelligence.service.PredictionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ public class AdminController {
     private final AttendanceRepository attendanceRepository;
     private final SubjectMarkRepository subjectMarkRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PredictionService predictionService;
 
     @PostMapping("/accounts")
     @Transactional
@@ -69,8 +71,8 @@ public class AdminController {
                 throw new DuplicateStudentException("Student profile with roll number '" + request.getUsername() + "' already exists");
             }
 
-            String department = request.getDepartment() != null && !request.getDepartment().isBlank() 
-                    ? request.getDepartment().trim() 
+            String department = request.getDepartment() != null && !request.getDepartment().isBlank()
+                    ? request.getDepartment().trim()
                     : "Computer Science and Engineering";
             int semester = request.getSemester() != null && request.getSemester() >= 1 ? request.getSemester() : 1;
             double cgpa = request.getCurrentCgpa() != null && request.getCurrentCgpa() >= 0.0 ? request.getCurrentCgpa() : 7.5;
@@ -87,7 +89,6 @@ public class AdminController {
                     .build();
             Student savedStudent = studentRepository.save(student);
 
-            // Seed initial academic record & attendance so student dashboard is immediately populated
             academicRecordRepository.save(AcademicRecord.builder()
                     .student(savedStudent)
                     .semester(semester)
@@ -113,6 +114,8 @@ public class AdminController {
                     .attendancePercentage(attendancePct)
                     .build());
 
+            predictionService.ensureSystemPrediction(savedStudent.getStudentId(), true);
+
             response.put("name", savedStudent.getName());
             response.put("department", savedStudent.getDepartment());
             response.put("semester", savedStudent.getSemester());
@@ -130,6 +133,7 @@ public class AdminController {
     @GetMapping("/accounts")
     public ResponseEntity<List<Map<String, Object>>> listAllAccounts() {
         List<User> users = userRepository.findAll();
+        users.sort(Comparator.comparing(User::getId, Comparator.nullsLast(Long::compareTo)));
         List<Map<String, Object>> result = new ArrayList<>();
         for (User u : users) {
             Map<String, Object> item = new LinkedHashMap<>();

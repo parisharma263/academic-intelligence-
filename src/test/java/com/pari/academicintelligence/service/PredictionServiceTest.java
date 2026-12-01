@@ -274,4 +274,62 @@ class PredictionServiceTest {
 
         verify(predictionHistoryRepository, never()).findTop5ByStudentIdOrderByCreatedAtDesc(any());
     }
+
+    @Test
+    void generatePredictionWithFallback_MatchingFeatureHash_ReturnsCachedSnapshotWithoutMutatingDb() {
+        String expectedHash = PredictionServiceImpl.computeFeatureHash(featureRequest);
+        PredictionHistory existingSnapshot = PredictionHistory.builder()
+                .student(student)
+                .dropoutRisk(0.18)
+                .placementProbability(0.84)
+                .riskLevel("LOW")
+                .recommendation("Persisted recommendation")
+                .modelType("SCIKIT_LEARN_CALIBRATED_ENSEMBLE (2.0.0-calibrated-ensemble)")
+                .featureHash(expectedHash)
+                .contributingFactors("Factor A || Factor B")
+                .build();
+
+        when(studentAccessValidator.findStudentAndVerifyAccess("STU1001")).thenReturn(student);
+        when(mlFeatureBuilderService.buildFeatures("STU1001")).thenReturn(featureRequest);
+        when(predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of(existingSnapshot));
+
+        MLPredictionResponse result = predictionService.generatePredictionWithFallback("STU1001");
+
+        assertEquals(0.18, result.getDropoutRisk());
+        assertEquals(0.84, result.getPlacementProbability());
+        assertEquals("LOW", result.getRiskLevel());
+        assertEquals("Persisted recommendation", result.getRecommendation());
+        assertEquals(List.of("Factor A", "Factor B"), result.getContributingFactors());
+
+        verifyNoInteractions(mlClientService);
+        verify(predictionHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    void generatePredictionWithFallback_ChangedFeatures_CallsMlAndPersistsNewSnapshot() {
+        PredictionHistory staleSnapshot = PredictionHistory.builder()
+                .student(student)
+                .dropoutRisk(0.50)
+                .placementProbability(0.50)
+                .riskLevel("MODERATE")
+                .featureHash("old-stale-hash")
+                .build();
+
+        when(studentAccessValidator.findStudentAndVerifyAccess("STU1001")).thenReturn(student);
+        when(mlFeatureBuilderService.buildFeatures("STU1001")).thenReturn(featureRequest);
+        when(predictionHistoryRepository.findTop5ByStudentIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of(staleSnapshot));
+        when(mlClientService.predict(featureRequest)).thenReturn(mlResponse);
+        when(predictionHistoryRepository.save(any(PredictionHistory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        MLPredictionResponse result = predictionService.generatePredictionWithFallback("STU1001");
+
+        assertEquals(0.15, result.getDropoutRisk());
+        assertEquals(0.85, result.getPlacementProbability());
+        assertEquals("MODERATE", result.getRiskLevel());
+        verify(mlClientService, times(1)).predict(featureRequest);
+        verify(predictionHistoryRepository, times(1)).save(any(PredictionHistory.class));
+    }
 }
